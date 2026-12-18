@@ -1,0 +1,37 @@
+{
+  "name": "btop++",
+  "slug": "btop",
+  "version": "1.4.0",
+  "category": "cli",
+  "short_label": "Мониторинг",
+  "tagline": "Resource monitor for CPU, memory, disks, network, and GPUs",
+  "description": "Statically linked musl binary with responsive mouse-enabled TUI graphs, NVIDIA/AMD/Intel GPU telemetry, and sub-1% overhead.",
+  "license": "Apache-2.0",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "musl",
+  "size": "1.6 MB",
+  "sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+  "updated_at": "2026-12-06",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "btop",
+  "binary_url": "https://repo.binaries.cc/bin/btop-1.4.0-x86_64-linux-musl.tbz",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/btop-1.4.0-x86_64-linux-musl.tbz"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/aristocratos/btop/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install btop",
+    "pacman": "sudo pacman -S btop",
+    "dnf": "sudo dnf install btop",
+    "apk": "sudo apk add btop"
+  }
+}

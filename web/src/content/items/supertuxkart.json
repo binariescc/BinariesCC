@@ -1,0 +1,37 @@
+{
+  "name": "SuperTuxKart",
+  "slug": "supertuxkart",
+  "version": "1.4.2",
+  "category": "games",
+  "short_label": "Гонки",
+  "tagline": "Arcade 3D kart racer with local split-screen and online arenas",
+  "description": "Standalone Linux build with Vulkan/OpenGL graphics, gamepad auto-detection, and community track packs.",
+  "license": "GPL-3.0",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "glibc",
+  "size": "612.0 MB",
+  "sha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
+  "updated_at": "2026-11-22",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "supertuxkart",
+  "binary_url": "https://repo.binaries.cc/bin/supertuxkart-1.4.2-linux-x86_64.tar.xz",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/supertuxkart-1.4.2-linux-x86_64.tar.xz"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/supertuxkart/stk-code/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install supertuxkart",
+    "pacman": "sudo pacman -S supertuxkart",
+    "dnf": "sudo dnf install supertuxkart",
+    "apk": "sudo apk add supertuxkart"
+  }
+}

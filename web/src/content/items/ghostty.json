@@ -1,0 +1,37 @@
+{
+  "name": "Ghostty",
+  "slug": "ghostty",
+  "version": "1.1.3",
+  "category": "apps",
+  "short_label": "Терминал",
+  "tagline": "GPU-accelerated native terminal emulator built in Zig",
+  "description": "Fast, feature-rich native Linux terminal with OpenGL/Vulkan rendering, native GTK4 chrome, splits, and zero-config font ligatures.",
+  "license": "MIT",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "glibc",
+  "size": "14.8 MB",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "updated_at": "2026-12-10",
+  "verified": true,
+  "featured": true,
+  "icon_kind": "ghostty",
+  "binary_url": "https://repo.binaries.cc/bin/ghostty-1.1.3-linux-x86_64.tar.zst",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/ghostty-1.1.3-linux-x86_64.tar.zst"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/ghostty-org/ghostty/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install binariescc-ghostty",
+    "pacman": "sudo pacman -S binariescc/ghostty",
+    "dnf": "sudo dnf install ghostty",
+    "apk": "sudo apk add ghostty"
+  }
+}

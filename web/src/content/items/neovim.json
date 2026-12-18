@@ -1,0 +1,37 @@
+{
+  "name": "Neovim",
+  "slug": "neovim",
+  "version": "0.11.1",
+  "category": "dev",
+  "short_label": "Текстовый редактор",
+  "tagline": "Hyperextensible Vim-fork focused on Lua plugins and speed",
+  "description": "Static portable Linux build with embedded LuaJIT, built-in LSP client, tree-sitter, and zero external runtime dependencies.",
+  "license": "Apache-2.0",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "static",
+  "size": "11.4 MB",
+  "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+  "updated_at": "2026-12-16",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "neovim",
+  "binary_url": "https://repo.binaries.cc/bin/nvim-0.11.1-linux-x86_64.tar.gz",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/nvim-0.11.1-linux-x86_64.tar.gz"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/neovim/neovim/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install neovim",
+    "pacman": "sudo pacman -S neovim",
+    "dnf": "sudo dnf install neovim",
+    "apk": "sudo apk add neovim"
+  }
+}

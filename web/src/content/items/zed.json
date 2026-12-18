@@ -1,0 +1,37 @@
+{
+  "name": "Zed",
+  "slug": "zed",
+  "version": "0.184.2",
+  "category": "dev",
+  "short_label": "Редактор кода",
+  "tagline": "High-performance multiplayer code editor written in Rust",
+  "description": "Hardware-accelerated Vulkan editor with tree-sitter syntax parsing, built-in LSP support, and sub-millisecond keystroke latency on Linux.",
+  "license": "GPL-3.0",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "glibc",
+  "size": "42.6 MB",
+  "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "updated_at": "2026-12-15",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "zed",
+  "binary_url": "https://repo.binaries.cc/bin/zed-0.184.2-linux-x86_64.tar.gz",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/zed-0.184.2-linux-x86_64.tar.gz"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/zed-industries/zed/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install zed-editor",
+    "pacman": "sudo pacman -S zed",
+    "dnf": "sudo dnf install zed",
+    "apk": "sudo apk add zed"
+  }
+}

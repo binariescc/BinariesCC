@@ -1,0 +1,37 @@
+{
+  "name": "Mindustry",
+  "slug": "mindustry",
+  "version": "146.0",
+  "category": "games",
+  "short_label": "Стратегия",
+  "tagline": "Hybrid tower-defense and factory automation strategy game",
+  "description": "Native Linux desktop build with bundled runtime, LAN/online co-op campaigns, logic processors, and mod browser.",
+  "license": "GPL-3.0",
+  "arch": ["x86_64", "aarch64"],
+  "libc": "glibc",
+  "size": "68.4 MB",
+  "sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+  "updated_at": "2026-11-29",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "mindustry",
+  "binary_url": "https://repo.binaries.cc/bin/mindustry-146-linux-x86_64.tar.gz",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/mindustry-146-linux-x86_64.tar.gz"
+    },
+    {
+      "label": "GitHub Releases",
+      "region": "US / EU",
+      "url": "https://github.com/Anuken/Mindustry/releases"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install mindustry",
+    "pacman": "sudo pacman -S mindustry",
+    "dnf": "sudo dnf install mindustry",
+    "apk": "sudo apk add mindustry"
+  }
+}

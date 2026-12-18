@@ -1,0 +1,37 @@
+{
+  "name": "Krita",
+  "slug": "krita",
+  "version": "5.2.9",
+  "category": "apps",
+  "short_label": "Рисование",
+  "tagline": "Digital painting, concept art, and frame-by-frame animation",
+  "description": "Self-contained Linux AppImage with pressure-sensitive tablet support, HDR canvas rendering, and custom brush engines.",
+  "license": "GPL-3.0",
+  "arch": ["x86_64"],
+  "libc": "appimage",
+  "size": "152.3 MB",
+  "sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+  "updated_at": "2026-12-02",
+  "verified": true,
+  "featured": false,
+  "icon_kind": "krita",
+  "binary_url": "https://repo.binaries.cc/bin/krita-5.2.9-x86_64.AppImage",
+  "mirrors": [
+    {
+      "label": "Cloudflare R2",
+      "region": "Global Edge",
+      "url": "https://repo.binaries.cc/bin/krita-5.2.9-x86_64.AppImage"
+    },
+    {
+      "label": "KDE CDN",
+      "region": "EU Mirror",
+      "url": "https://download.kde.org/stable/krita/"
+    }
+  ],
+  "repos": {
+    "apt": "sudo apt install krita",
+    "pacman": "sudo pacman -S krita",
+    "dnf": "sudo dnf install krita",
+    "apk": "sudo apk add krita"
+  }
+}
