@@ -1,0 +1,61 @@
+---
+import { Bookmark, User } from '@lucide/astro';
+import { PACKAGE_MANAGERS } from '../data/repos';
+---
+
+<div
+  id="account-popover"
+  data-open="false"
+  aria-hidden="true"
+  role="dialog"
+  aria-label="Аккаунт и настройки пакетного менеджера"
+  class="account-popover surface-float absolute top-14 right-0 z-50 flex w-[272px] flex-col gap-3 p-4"
+>
+  <div class="flex items-center gap-3">
+    <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)]">
+      <User class="size-4 text-[var(--foreground)]" stroke-width={1.8} />
+    </div>
+    <div class="min-w-0">
+      <div class="truncate text-[13.5px] font-medium text-[var(--foreground)]">
+        Linux desktop
+      </div>
+      <div class="mono-num text-[11.5px] text-[var(--muted-foreground)]">
+        x86_64, <span id="account-distro-label">pacman</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-3">
+    <div class="text-[12px] font-medium text-[var(--muted-foreground)]">
+      Пакетный менеджер
+    </div>
+    <div class="grid grid-cols-4 gap-1">
+      {PACKAGE_MANAGERS.map((manager) => (
+        <button
+          type="button"
+          data-distro-pick={manager}
+          aria-pressed={manager === 'pacman' ? 'true' : 'false'}
+          class="pill-btn-ghost mono-num h-7 px-1 text-[11.5px] aria-[pressed=true]:bg-[var(--secondary)] aria-[pressed=true]:text-[var(--foreground)]"
+        >
+          {manager}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-1 border-t border-[var(--hairline)] pt-3">
+    <button
+      id="account-open-saved"
+      type="button"
+      class="pill-btn-ghost pill-row h-9 w-full px-2.5 text-[13px]"
+    >
+      <span class="flex items-center gap-2">
+        <Bookmark class="size-3.5" stroke-width={1.75} />
+        Сохранённые
+      </span>
+      <span id="saved-count-badge" class="mono-num text-[11.5px] text-[var(--muted-foreground)]">
+        2
+      </span>
+    </button>
+  </div>
+</div>

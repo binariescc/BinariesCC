@@ -1,0 +1,86 @@
+---
+import { ArrowLeft, ArrowRight, Download } from '@lucide/astro';
+import type { HeroSlide } from '../data/hero-slides';
+import AppIcon from './AppIcon.astro';
+
+interface Props {
+  slides: readonly HeroSlide[];
+}
+
+const { slides } = Astro.props;
+---
+
+<section
+  id="hero-carousel-section"
+  aria-label="Избранное"
+  class="relative overflow-hidden rounded-[26px]"
+>
+  <div id="carousel-track" class="carousel-track">
+    {slides.map((slide) => (
+      <article
+        data-carousel-slide
+        class="surface-tile flex min-h-[216px] w-[86%] shrink-0 flex-col justify-between gap-6 p-6 sm:w-[72%] sm:flex-row sm:items-center sm:p-8"
+      >
+        <div class="flex min-w-0 flex-col gap-2.5">
+          <span class="mono-num text-[12px] text-[var(--muted-foreground)]">
+            {slide.meta}
+          </span>
+          <h2 class="text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)] sm:text-[28px]">
+            {slide.title}
+          </h2>
+          <p class="max-w-[44ch] text-[14px] leading-relaxed text-[var(--muted-foreground)]">
+            {slide.description}
+          </p>
+          <div class="pt-1.5">
+            {slide.action.type === 'open-item' ? (
+              <button
+                type="button"
+                data-hero-open={slide.action.slug}
+                class="pill-btn-primary h-10 px-5"
+              >
+                {slide.ctaLabel}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-hero-nav={slide.action.section}
+                class="pill-btn-primary h-10 px-5"
+              >
+                {slide.ctaLabel}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {slide.visual.type === 'app-icon' ? (
+          <div class="hidden shrink-0 sm:block">
+            <AppIcon kind={slide.visual.kind} size="xl" />
+          </div>
+        ) : (
+          <div class="hidden shrink-0 sm:flex sm:size-20 sm:items-center sm:justify-center sm:rounded-[22px] sm:bg-[var(--secondary)]">
+            <Download class="size-8 text-[var(--foreground)]" stroke-width={1.6} />
+          </div>
+        )}
+      </article>
+    ))}
+  </div>
+
+  <div class="pointer-events-none absolute right-4 bottom-4 flex items-center gap-2">
+    <button
+      id="carousel-prev"
+      type="button"
+      aria-label="Предыдущий слайд"
+      class="pill-btn-primary pointer-events-auto size-9 p-0"
+    >
+      <ArrowLeft class="size-4" stroke-width={2} />
+    </button>
+    <button
+      id="carousel-next"
+      type="button"
+      aria-label="Следующий слайд"
+      class="pill-btn-primary pointer-events-auto size-9 p-0"
+    >
+      <ArrowRight class="size-4" stroke-width={2} />
+    </button>
+  </div>
+</section>

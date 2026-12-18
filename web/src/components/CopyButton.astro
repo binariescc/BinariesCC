@@ -1,0 +1,35 @@
+---
+import { Check, Copy } from '@lucide/astro';
+
+interface Props {
+  id?: string;
+  ariaLabel: string;
+  snippet?: string;
+  copyLabel?: string;
+  size?: 'sm' | 'md';
+}
+
+const { id, ariaLabel, snippet, copyLabel, size = 'md' } = Astro.props;
+const sizeClass = size === 'sm' ? 'size-7' : 'size-8';
+---
+
+<button
+  id={id}
+  type="button"
+  data-copy-snippet={snippet}
+  data-copy-label={copyLabel}
+  data-copied="false"
+  aria-label={ariaLabel}
+  class={`copy-btn pill-btn-ghost ${sizeClass} shrink-0 p-0`}
+>
+  <span class="copy-roll-viewport" aria-hidden="true">
+    <span class="copy-roll-track">
+      <span class="copy-roll-slot">
+        <Copy class="size-3.5" stroke-width={1.75} />
+      </span>
+      <span class="copy-roll-slot text-[var(--foreground)]">
+        <Check class="size-3.5" stroke-width={2.2} />
+      </span>
+    </span>
+  </span>
+</button>

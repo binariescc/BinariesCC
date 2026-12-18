@@ -1,0 +1,84 @@
+---
+import {
+  Bookmark,
+  Download,
+  Gamepad2,
+  LayoutGrid,
+  Package,
+  Terminal,
+} from '@lucide/astro';
+import type { RailSection } from '../lib/catalog';
+
+interface RailNavItem {
+  readonly section: RailSection;
+  readonly label: string;
+  readonly shortcut: string;
+  readonly Icon: typeof LayoutGrid;
+}
+
+const RAIL_ITEMS: readonly RailNavItem[] = [
+  { section: 'all', label: 'Главная', shortcut: '⌘1', Icon: LayoutGrid },
+  { section: 'apps', label: 'Программы', shortcut: '⌘2', Icon: Package },
+  { section: 'games', label: 'Игры', shortcut: '⌘3', Icon: Gamepad2 },
+  { section: 'devcli', label: 'CLI и разработка', shortcut: '⌘4', Icon: Terminal },
+  { section: 'repos', label: 'Репозитории', shortcut: '⌘5', Icon: Download },
+  { section: 'saved', label: 'Сохранённые', shortcut: '⌘6', Icon: Bookmark },
+];
+---
+
+<aside
+  id="left-rail"
+  aria-label="Навигация по разделам"
+  class="fixed top-0 bottom-0 left-0 z-30 hidden w-[76px] flex-col items-center py-5 lg:flex"
+>
+  <div
+    id="rail-tooltip-anchor"
+    data-open="false"
+    data-axis="vertical"
+    aria-hidden="true"
+    class="reel-tooltip-anchor"
+  >
+    <div class="reel-tooltip-pill">
+      <div class="reel-viewport">
+        <div id="rail-tooltip-reel"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col items-center gap-7">
+    <button
+      id="brand-home-btn"
+      type="button"
+      data-reel-item
+      data-reel-label="binaries.cc"
+      aria-label="binaries.cc — на главную"
+      class="brand-mark flex size-10 cursor-pointer items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition-transform duration-150 ease-[var(--ease-out)] active:scale-95"
+    >
+      <Terminal class="size-[17px]" stroke-width={2.1} />
+    </button>
+
+    <nav id="rail-nav-list" aria-label="Разделы" class="relative flex flex-col items-center gap-2">
+      <div id="rail-hover-pill" data-open="false" class="rail-hover-pill" aria-hidden="true"></div>
+      <div id="rail-active-pill" class="rail-active-pill" aria-hidden="true"></div>
+
+      {RAIL_ITEMS.map(({ section, label, shortcut, Icon }) => {
+        const isDefault = section === 'all';
+        return (
+          <button
+            type="button"
+            data-nav-category={section}
+            data-active={String(isDefault)}
+            aria-current={isDefault ? 'page' : 'false'}
+            data-reel-item
+            data-reel-label={label}
+            data-reel-shortcut={shortcut}
+            aria-label={label}
+            class="pill-btn-ghost relative z-10 size-10 bg-transparent p-0"
+          >
+            <Icon class="size-[18px]" stroke-width={1.7} />
+          </button>
+        );
+      })}
+    </nav>
+  </div>
+</aside>

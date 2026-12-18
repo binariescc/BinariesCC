@@ -1,0 +1,42 @@
+---
+import type { CatalogEntry } from '../lib/catalog';
+import AppIcon from './AppIcon.astro';
+
+interface Props {
+  entry: CatalogEntry;
+}
+
+const { data } = Astro.props.entry;
+---
+
+<article
+  data-item-card={data.slug}
+  tabindex="0"
+  role="button"
+  aria-label={`${data.name} ${data.version}`}
+  class="surface-tile flex cursor-pointer items-center justify-between gap-4 p-4"
+>
+  <div class="flex min-w-0 items-center gap-4">
+    <AppIcon kind={data.icon_kind} size="lg" />
+    <div class="flex min-w-0 flex-col gap-0.5">
+      <div class="flex items-baseline gap-2">
+        <h3 class="truncate text-[15px] font-medium tracking-[-0.01em] text-[var(--foreground)]">
+          {data.name}
+        </h3>
+        <span class="mono-num shrink-0 text-[11.5px] text-[var(--muted-foreground)]">
+          {data.version}
+        </span>
+      </div>
+      <div class="truncate text-[13px] text-[var(--muted-foreground)]">
+        {data.short_label}
+      </div>
+      <div class="mono-num text-[11.5px] text-[var(--subtle-foreground)]">
+        {data.size} · {data.arch.join(' / ')}
+      </div>
+    </div>
+  </div>
+
+  <span class="pill-btn-soft h-8 shrink-0 px-4 text-[12.5px]">
+    Открыть
+  </span>
+</article>

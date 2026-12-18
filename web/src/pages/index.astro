@@ -1,0 +1,177 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LeftRail from '../components/LeftRail.astro';
+import TopBar from '../components/TopBar.astro';
+import MobileNav from '../components/MobileNav.astro';
+import HeroCarousel from '../components/HeroCarousel.astro';
+import AppTileCard from '../components/AppTileCard.astro';
+import GameRowCard from '../components/GameRowCard.astro';
+import RepoCard from '../components/RepoCard.astro';
+import DetailModal from '../components/DetailModal.astro';
+import Toast from '../components/Toast.astro';
+import { HERO_SLIDES } from '../data/hero-slides';
+import { REPO_SETUP_CARDS } from '../data/repos';
+import { groupCatalogEntries } from '../lib/catalog';
+
+const catalog = groupCatalogEntries(await getCollection('items'));
+---
+
+<BaseLayout>
+  <div class="relative min-h-dvh w-full overflow-x-clip bg-[var(--background)]">
+    <div
+      id="search-backdrop"
+      data-open="false"
+      aria-hidden="true"
+      class="search-backdrop fixed inset-0 z-30"
+    ></div>
+
+    <LeftRail />
+
+    <div class="relative mx-auto flex max-w-[1200px] flex-col gap-7 px-4 pt-4 pb-20 sm:px-6 lg:pr-8 lg:pl-[92px] lg:pt-5">
+      <TopBar />
+      <MobileNav />
+
+      <main class="flex flex-col gap-10">
+        <div id="focused-header" hidden class="flex items-center justify-between gap-3">
+          <div class="flex items-baseline gap-3">
+            <h1
+              id="focused-title"
+              class="text-[22px] font-semibold tracking-[-0.02em] text-[var(--foreground)]"
+            >
+              Программы
+            </h1>
+            <span
+              id="focused-count"
+              class="mono-num text-[12.5px] text-[var(--muted-foreground)]"
+            ></span>
+          </div>
+          <button
+            id="focused-back-btn"
+            type="button"
+            class="pill-btn-soft h-8 px-3.5 text-[12.5px]"
+          >
+            Все разделы
+          </button>
+        </div>
+
+        <HeroCarousel slides={HERO_SLIDES} />
+
+        <section
+          data-catalog-section="apps"
+          aria-labelledby="sec-apps-heading"
+          class="flex flex-col gap-4"
+        >
+          <div data-section-head class="flex items-baseline justify-between">
+            <h2
+              id="sec-apps-heading"
+              class="text-[20px] font-semibold tracking-[-0.018em] text-[var(--foreground)]"
+            >
+              Программы
+            </h2>
+            <button
+              type="button"
+              data-see-all="apps"
+              class="pill-btn-ghost h-8 px-3 text-[13px] font-normal text-[var(--link-accent)]"
+            >
+              См. все
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {catalog.apps.map((entry) => (
+              <AppTileCard entry={entry} />
+            ))}
+          </div>
+        </section>
+
+        <section
+          data-catalog-section="games"
+          aria-labelledby="sec-games-heading"
+          class="flex flex-col gap-4"
+        >
+          <div data-section-head class="flex items-baseline justify-between">
+            <h2
+              id="sec-games-heading"
+              class="text-[20px] font-semibold tracking-[-0.018em] text-[var(--foreground)]"
+            >
+              Игры
+            </h2>
+            <button
+              type="button"
+              data-see-all="games"
+              class="pill-btn-ghost h-8 px-3 text-[13px] font-normal text-[var(--link-accent)]"
+            >
+              См. все
+            </button>
+          </div>
+          <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:gap-4">
+            {catalog.games.map((entry) => (
+              <GameRowCard entry={entry} />
+            ))}
+          </div>
+        </section>
+
+        <section
+          data-catalog-section="devcli"
+          aria-labelledby="sec-devcli-heading"
+          class="flex flex-col gap-4"
+        >
+          <div data-section-head class="flex items-baseline justify-between">
+            <h2
+              id="sec-devcli-heading"
+              class="text-[20px] font-semibold tracking-[-0.018em] text-[var(--foreground)]"
+            >
+              CLI и разработка
+            </h2>
+            <button
+              type="button"
+              data-see-all="devcli"
+              class="pill-btn-ghost h-8 px-3 text-[13px] font-normal text-[var(--link-accent)]"
+            >
+              См. все
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {catalog.devCli.map((entry) => (
+              <AppTileCard entry={entry} />
+            ))}
+          </div>
+        </section>
+
+        <section
+          data-catalog-section="repos"
+          hidden
+          aria-label="Репозитории пакетных менеджеров"
+        >
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {REPO_SETUP_CARDS.map((repo) => (
+              <RepoCard repo={repo} />
+            ))}
+          </div>
+        </section>
+
+        <div
+          id="empty-state"
+          hidden
+          class="surface-tile flex flex-col items-center justify-center gap-3 px-6 py-14 text-center"
+        >
+          <p class="text-[15px] font-medium text-[var(--foreground)]">
+            Ничего не найдено
+          </p>
+          <button id="empty-reset-btn" type="button" class="pill-btn-primary h-9 px-5">
+            Показать всё
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <DetailModal />
+    <Toast />
+  </div>
+
+  <script
+    id="catalog-data"
+    type="application/json"
+    set:html={JSON.stringify(catalog.serialized)}
+  />
+</BaseLayout>

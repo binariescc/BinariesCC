@@ -1,0 +1,94 @@
+---
+import { Moon, Search, Sun, Terminal, User, X } from '@lucide/astro';
+import AccountPopover from './AccountPopover.astro';
+---
+
+<header class="relative z-40 flex items-center gap-3">
+  <button
+    id="mobile-brand-btn"
+    type="button"
+    aria-label="binaries.cc — на главную"
+    class="brand-mark flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition-transform duration-150 ease-[var(--ease-out)] active:scale-95 lg:hidden"
+  >
+    <Terminal class="size-4" stroke-width={2.1} />
+  </button>
+
+  <div id="search-wrapper" class="relative min-w-0 flex-1">
+    <div class="pill-search flex h-12 items-center gap-3 px-4">
+      <Search class="size-[18px] shrink-0 text-[var(--muted-foreground)]" stroke-width={1.75} />
+      <label for="catalog-search" class="sr-only">Поиск по binaries.cc</label>
+      <input
+        id="catalog-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Поиск по binaries.cc"
+        class="w-full min-w-0 border-0 bg-transparent text-[14.5px] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
+      />
+      <button
+        id="search-clear"
+        type="button"
+        hidden
+        aria-label="Очистить поиск"
+        class="pill-btn-ghost size-7 shrink-0 p-0"
+      >
+        <X class="size-3.5" stroke-width={1.8} />
+      </button>
+      <kbd class="kbd-cap hidden shrink-0 sm:inline-block" aria-hidden="true">⌘K</kbd>
+    </div>
+
+    <div
+      id="search-dropdown"
+      data-open="false"
+      aria-hidden="true"
+      role="listbox"
+      aria-label="Результаты поиска"
+      class="search-dropdown surface-float absolute inset-x-0 top-14 z-50 overflow-hidden"
+    >
+      <div id="search-results-list" class="flex flex-col divide-y divide-[var(--hairline)]"></div>
+    </div>
+  </div>
+
+  <div id="top-right-controls" class="relative flex shrink-0 items-center gap-2">
+    <div
+      id="top-tooltip-anchor"
+      data-open="false"
+      data-axis="horizontal"
+      aria-hidden="true"
+      class="reel-tooltip-anchor hidden lg:block"
+    >
+      <div class="reel-tooltip-pill">
+        <div class="reel-viewport">
+          <div id="top-tooltip-reel"></div>
+        </div>
+      </div>
+    </div>
+
+    <button
+      id="btn-catalog-theme"
+      type="button"
+      data-top-reel-item
+      data-reel-label="Светлая тема"
+      aria-label="Переключить тему"
+      class="pill-btn-ghost size-11 p-0"
+    >
+      <Sun class="hidden size-[18px] [[data-theme='dark']_&]:block" stroke-width={1.75} />
+      <Moon class="hidden size-[18px] [[data-theme='light']_&]:block" stroke-width={1.75} />
+    </button>
+
+    <button
+      id="btn-account"
+      type="button"
+      data-top-reel-item
+      data-reel-label="Профиль · pacman"
+      aria-haspopup="true"
+      aria-expanded="false"
+      aria-controls="account-popover"
+      class="pill-btn-primary h-11 px-5"
+    >
+      <User class="size-4 sm:hidden" stroke-width={1.9} />
+      <span class="hidden sm:inline">Аккаунт</span>
+    </button>
+
+    <AccountPopover />
+  </div>
+</header>

@@ -1,0 +1,14 @@
+---
+import { Check } from '@lucide/astro';
+---
+
+<div
+  id="pill-toast"
+  data-visible="false"
+  role="status"
+  aria-live="polite"
+  class="pill-toast fixed right-4 bottom-5 z-50 flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium sm:right-6 sm:bottom-6"
+>
+  <Check class="size-3.5 shrink-0 text-[var(--foreground)]" stroke-width={2.2} />
+  <span id="pill-toast-text">Скопировано</span>
+</div>

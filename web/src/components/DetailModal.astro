@@ -1,0 +1,134 @@
+---
+import { Download, X } from '@lucide/astro';
+import { INSTALL_TABS } from '../lib/catalog';
+import CopyButton from './CopyButton.astro';
+---
+
+<div
+  id="detail-modal-scrim"
+  data-open="false"
+  aria-hidden="true"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-name"
+  class="detail-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
+>
+  <div id="detail-modal-sheet" class="detail-sheet surface-float w-full max-w-[520px] p-6">
+    <div id="detail-modal-inner" class="detail-inner flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3.5">
+          <img
+            id="modal-icon"
+            src="/icons/ghostty.png"
+            alt=""
+            draggable="false"
+            class="size-12 shrink-0 object-contain select-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.22)]"
+          />
+          <div class="flex min-w-0 flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <h2
+                id="modal-name"
+                class="truncate text-[20px] font-semibold tracking-[-0.02em] text-[var(--foreground)]"
+              >
+                Package
+              </h2>
+              <span id="modal-version" class="pill-badge mono-num shrink-0">
+                v1.0.0
+              </span>
+            </div>
+            <div
+              id="modal-meta"
+              class="mono-num truncate text-[11.5px] text-[var(--muted-foreground)]"
+            ></div>
+          </div>
+        </div>
+
+        <button
+          id="detail-modal-close"
+          type="button"
+          aria-label="Закрыть"
+          class="pill-btn-soft size-8 p-0"
+        >
+          <X class="size-4" stroke-width={1.75} />
+        </button>
+      </div>
+
+      <p id="modal-desc" class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]"></p>
+
+      <div class="flex flex-col gap-2.5">
+        <div id="modal-tabs-list" class="pill-tabs-list self-start">
+          <div id="modal-tab-pill" class="tab-active-pill" aria-hidden="true"></div>
+          {INSTALL_TABS.map((tab) => (
+            <button
+              type="button"
+              data-modal-tab={tab}
+              aria-pressed={tab === 'pacman' ? 'true' : 'false'}
+              class="pill-btn-ghost mono-num relative z-10 h-7 bg-transparent px-3 text-[11.5px]"
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        <div class="code-strip flex items-center justify-between gap-2 py-2 pr-2 pl-3.5">
+          <div class="cmd-reel-viewport min-w-0 flex-1">
+            <div id="modal-cmd-track" class="cmd-reel-track">
+              {INSTALL_TABS.map((tab) => (
+                <div class="cmd-reel-item">
+                  <code
+                    data-cmd-slot={tab}
+                    class="code-scroll-fade mono-num block w-full text-[12px] text-[var(--foreground)]"
+                  ></code>
+                </div>
+              ))}
+            </div>
+          </div>
+          <CopyButton
+            id="modal-copy-cmd"
+            ariaLabel="Скопировать команду"
+            size="sm"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="text-[12px] font-medium text-[var(--muted-foreground)]">
+          SHA256
+        </div>
+        <div class="code-strip flex items-center justify-between gap-2 py-1.5 pr-2 pl-3.5">
+          <code
+            id="modal-sha"
+            class="mono-num min-w-0 flex-1 truncate text-[11px] text-[var(--muted-foreground)]"
+          ></code>
+          <CopyButton
+            id="modal-copy-sha"
+            ariaLabel="Скопировать SHA256"
+            size="sm"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="text-[12px] font-medium text-[var(--muted-foreground)]">
+          Зеркала
+        </div>
+        <div id="modal-mirrors" class="flex flex-col gap-1.5"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 border-t border-[var(--hairline)] pt-4">
+        <button
+          id="modal-save-btn"
+          type="button"
+          aria-pressed="false"
+          class="pill-btn-soft h-10 px-4"
+        >
+          Сохранить
+        </button>
+        <button id="modal-download-btn" type="button" class="pill-btn-primary h-10 px-5">
+          <Download class="size-3.5" stroke-width={2} />
+          <span>Скачать</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

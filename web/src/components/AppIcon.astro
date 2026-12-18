@@ -1,0 +1,32 @@
+---
+import { APP_ICON_META, type AppIconKind } from '../lib/icons';
+
+interface Props {
+  kind: AppIconKind;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+}
+
+const SIZE_CLASSES = {
+  sm: 'size-8',
+  md: 'size-12',
+  lg: 'size-16',
+  xl: 'size-20',
+} as const;
+
+const { kind, size = 'md' } = Astro.props;
+const meta = APP_ICON_META[kind];
+---
+
+<div
+  class={`relative flex shrink-0 items-center justify-center ${SIZE_CLASSES[size]} ${meta.opticalPad ?? ''}`}
+  aria-hidden="true"
+>
+  <img
+    src={meta.src}
+    alt=""
+    loading="eager"
+    decoding="async"
+    draggable="false"
+    class={`size-full object-contain select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] ${meta.clipSquare ? 'rounded-[22%]' : ''}`}
+  />
+</div>

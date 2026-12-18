@@ -1,0 +1,36 @@
+---
+import type { RailSection } from '../lib/catalog';
+
+interface MobileNavItem {
+  readonly section: RailSection;
+  readonly label: string;
+}
+
+const MOBILE_NAV_ITEMS: readonly MobileNavItem[] = [
+  { section: 'all', label: 'Главная' },
+  { section: 'apps', label: 'Программы' },
+  { section: 'games', label: 'Игры' },
+  { section: 'devcli', label: 'CLI' },
+  { section: 'repos', label: 'Репозитории' },
+];
+---
+
+<nav
+  aria-label="Разделы каталога"
+  class="flex items-center gap-1.5 overflow-x-auto lg:hidden"
+>
+  {MOBILE_NAV_ITEMS.map(({ section, label }) => {
+    const isDefault = section === 'all';
+    return (
+      <button
+        type="button"
+        data-nav-category={section}
+        data-active={String(isDefault)}
+        aria-current={isDefault ? 'page' : 'false'}
+        class="pill-btn-soft h-8 shrink-0 px-3.5 text-[12.5px] data-[active=true]:bg-[var(--primary)] data-[active=true]:text-[var(--primary-foreground)]"
+      >
+        {label}
+      </button>
+    );
+  })}
+</nav>
