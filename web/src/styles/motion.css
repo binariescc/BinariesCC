@@ -1,0 +1,247 @@
+@layer components {
+  /* 1. Left rail circular spring active & hover indicators */
+  .rail-active-pill,
+  .rail-hover-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .rail-active-pill {
+    background-color: var(--secondary);
+  }
+
+  .rail-hover-pill {
+    background-color: var(--surface);
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+
+  .rail-hover-pill[data-open="true"] {
+    opacity: 1;
+  }
+
+  /* 2. Shared morphing rolling-reel tooltip capsule */
+  .reel-tooltip-anchor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    pointer-events: none;
+    will-change: transform, width;
+  }
+
+  .reel-tooltip-pill {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--tooltip-bg);
+    box-shadow:
+      inset 0 0 0 1px var(--tooltip-border),
+      0 10px 26px -6px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0) scale(0.92);
+    transition:
+      opacity 150ms var(--ease-out),
+      transform 190ms var(--ease-out);
+  }
+
+  .reel-tooltip-anchor[data-axis="horizontal"] .reel-tooltip-pill {
+    transform: translate3d(0, -5px, 0) scale(0.93);
+  }
+
+  .reel-tooltip-anchor[data-open="true"] .reel-tooltip-pill {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .reel-viewport {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 18%,
+      #000 82%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 18%,
+      #000 82%,
+      transparent 100%
+    );
+  }
+
+  .reel-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .reel-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--tooltip-fg);
+  }
+
+  .reel-shortcut {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tooltip-muted);
+  }
+
+  /* 3. Peeking spring hero carousel track */
+  .carousel-track {
+    display: flex;
+    gap: 16px;
+    will-change: transform;
+  }
+
+  /* 4. Modal pill tab indicator + vertical odometer command reel */
+  .tab-active-pill {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: 28px;
+    border-radius: 9999px;
+    pointer-events: none;
+    background-color: var(--secondary);
+    will-change: transform, width;
+  }
+
+  .cmd-reel-viewport {
+    height: 26px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 16%,
+      #000 84%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 16%,
+      #000 84%,
+      transparent 100%
+    );
+  }
+
+  .cmd-reel-track {
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+  }
+
+  .cmd-reel-item {
+    display: flex;
+    align-items: center;
+    height: 26px;
+    flex-shrink: 0;
+  }
+
+  /* 5. Copy -> Check vertical icon roll */
+  .copy-roll-viewport {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    overflow: hidden;
+  }
+
+  .copy-roll-track {
+    display: flex;
+    flex-direction: column;
+    transform: translate3d(0, 0, 0);
+    transition: transform 260ms var(--ease-out);
+    will-change: transform;
+  }
+
+  .copy-btn[data-copied="true"] .copy-roll-track {
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .copy-roll-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  /* 6. Staggered category entrance & brand pulse */
+  .cascade-enter {
+    animation: cardCascade 220ms var(--ease-out) both;
+  }
+
+  .brand-mark[data-pulse="true"] {
+    animation: brandPulse 360ms var(--ease-out);
+  }
+}
+
+@keyframes cardCascade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes brandPulse {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(0.88) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.06) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-btn-primary,
+  .pill-btn-soft,
+  .pill-btn-ghost,
+  .surface-tile,
+  .account-popover,
+  .search-dropdown,
+  .pill-toast,
+  .reel-tooltip-pill {
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease,
+      color 150ms ease;
+    transform: none !important;
+  }
+
+  .copy-roll-track {
+    transition-duration: 0ms;
+  }
+
+  .cascade-enter,
+  .brand-mark[data-pulse="true"] {
+    animation: none;
+  }
+}

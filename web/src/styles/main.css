@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./motion.css";
