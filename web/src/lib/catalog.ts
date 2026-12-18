@@ -112,3 +112,19 @@ export function getInstallCommand(
 ): string {
   return tab === 'binary' ? `curl -fsSLO ${item.binaryUrl}` : item.repos[tab];
 }
+
+export function matchesCatalogQuery(
+  item: Pick<CatalogItem, 'name' | 'shortLabel' | 'tagline' | 'category' | 'libc'>,
+  rawQuery: string
+): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+
+  return (
+    item.name.toLowerCase().includes(q) ||
+    item.shortLabel.toLowerCase().includes(q) ||
+    item.tagline.toLowerCase().includes(q) ||
+    item.category.toLowerCase().includes(q) ||
+    item.libc.toLowerCase().includes(q)
+  );
+}

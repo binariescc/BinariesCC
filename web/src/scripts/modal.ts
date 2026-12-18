@@ -271,9 +271,11 @@ export function createModalController(opts: ModalOptions): ModalController {
     if (!scrim || !sheet || !activeSlug) return;
     const sourceEl = activeSourceEl;
     activeSlug = null;
+    activeSourceEl = null;
 
     scrim.dataset.open = 'false';
     scrim.setAttribute('aria-hidden', 'true');
+    sourceEl?.focus({ preventScroll: true });
     if (opts.reducedMotion) return;
 
     morphClosing = true;

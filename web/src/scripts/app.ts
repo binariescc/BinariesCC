@@ -41,7 +41,10 @@ export function initApp(items: readonly CatalogItem[]): void {
 
   const feedback = createFeedbackController(reducedMotion);
 
+  const validSlugs = new Set<string>(bySlug.keys());
+
   const preferences = createPreferencesController({
+    validSlugs,
     feedback,
     topTooltip,
     onPopoverOpen: () => search.setOpen(false),
@@ -86,9 +89,11 @@ export function initApp(items: readonly CatalogItem[]): void {
       preferences.setAccountOpen(false);
       navigation.selectSection(SECTION_SHORTCUTS[e.key], true, false);
     } else if (e.key === 'Escape') {
-      if (modal.isOpen()) modal.close();
-      if (preferences.isAccountOpen()) preferences.setAccountOpen(false);
-      if (search.isOpen()) {
+      if (modal.isOpen()) {
+        modal.close();
+      } else if (preferences.isAccountOpen()) {
+        preferences.setAccountOpen(false);
+      } else if (search.isOpen()) {
         search.setOpen(false);
         search.blur();
       }

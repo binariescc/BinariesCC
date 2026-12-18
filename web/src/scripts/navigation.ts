@@ -1,5 +1,6 @@
 import {
   RAIL_SECTION_TITLES,
+  matchesCatalogQuery,
   type CatalogItem,
   type RailSection,
 } from '../lib/catalog';
@@ -133,7 +134,6 @@ export function createNavigationController(
       return;
     }
 
-    const q = trimmedQuery.toLowerCase();
     let totalVisible = 0;
 
     sections.forEach((sec) => {
@@ -156,14 +156,7 @@ export function createNavigationController(
         if (!item) return;
 
         const matchSaved = activeSection !== 'saved' || opts.preferences.isSaved(slug);
-        const matchQuery =
-          q.length === 0 ||
-          item.name.toLowerCase().includes(q) ||
-          item.shortLabel.toLowerCase().includes(q) ||
-          item.tagline.toLowerCase().includes(q) ||
-          item.libc.toLowerCase().includes(q);
-
-        const show = sectionAllowed && matchSaved && matchQuery;
+        const show = sectionAllowed && matchSaved && matchesCatalogQuery(item, trimmedQuery);
         card.hidden = !show;
         if (show) {
           secVisible++;

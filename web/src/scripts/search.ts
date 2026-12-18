@@ -1,4 +1,4 @@
-import type { CatalogItem } from '../lib/catalog';
+import { matchesCatalogQuery, type CatalogItem } from '../lib/catalog';
 
 export interface SearchOptions {
   readonly items: readonly CatalogItem[];
@@ -20,17 +20,8 @@ const MAX_DROPDOWN_RESULTS = 6;
 const DEFAULT_SUGGESTIONS = 5;
 
 function filterItems(items: readonly CatalogItem[], rawQuery: string): CatalogItem[] {
-  const q = rawQuery.trim().toLowerCase();
-  if (!q) return items.slice(0, DEFAULT_SUGGESTIONS);
-
-  return items.filter(
-    (item) =>
-      item.name.toLowerCase().includes(q) ||
-      item.shortLabel.toLowerCase().includes(q) ||
-      item.tagline.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q) ||
-      item.libc.toLowerCase().includes(q)
-  );
+  if (!rawQuery.trim()) return items.slice(0, DEFAULT_SUGGESTIONS);
+  return items.filter((item) => matchesCatalogQuery(item, rawQuery));
 }
 
 /**

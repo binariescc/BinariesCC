@@ -10,7 +10,6 @@ export interface SpringConfig {
   readonly response: number;
 }
 
-export const SPRING_CALM: SpringConfig = { dampingRatio: 1.0, response: 0.36 };
 export const SPRING_SNAPPY: SpringConfig = { dampingRatio: 0.84, response: 0.22 };
 export const SPRING_PLAYFUL: SpringConfig = { dampingRatio: 0.74, response: 0.4 };
 
@@ -20,7 +19,7 @@ export class Spring1D {
   target: number;
   config: SpringConfig;
 
-  constructor(initial: number, config: SpringConfig = SPRING_CALM) {
+  constructor(initial: number, config: SpringConfig = SPRING_SNAPPY) {
     this.value = initial;
     this.target = initial;
     this.config = { ...config };
@@ -37,10 +36,6 @@ export class Spring1D {
     this.value = value;
     this.target = value;
     this.velocity = 0;
-  }
-
-  impulse(deltaVelocity: number): void {
-    this.velocity += deltaVelocity;
   }
 
   /** Sub-stepped semi-implicit Euler integration for frame-rate-independent stability. */

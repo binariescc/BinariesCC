@@ -3,6 +3,7 @@ import type { FeedbackController } from './clipboard';
 import type { ReelTooltipController } from './reel-tooltip';
 
 export interface PreferencesOptions {
+  readonly validSlugs: ReadonlySet<string>;
   readonly feedback: FeedbackController;
   readonly topTooltip: ReelTooltipController | null;
   readonly onOpenSaved: () => void;
@@ -35,17 +36,20 @@ function readStoredDistro(): PackageManager {
   return 'pacman';
 }
 
-function readStoredSaved(): Set<string> {
+function readStoredSaved(validSlugs: ReadonlySet<string>): Set<string> {
   try {
     const raw = localStorage.getItem(SAVED_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
-        return new Set(parsed);
+      if (Array.isArray(parsed)) {
+        const filtered = parsed.filter(
+          (item): item is string => typeof item === 'string' && validSlugs.has(item)
+        );
+        return new Set(filtered);
       }
     }
   } catch {}
-  return new Set(DEFAULT_SAVED);
+  return new Set(DEFAULT_SAVED.filter((slug) => validSlugs.has(slug)));
 }
 
 /**
@@ -57,7 +61,7 @@ export function createPreferencesController(
 ): PreferencesController {
   let activeDistro: PackageManager = readStoredDistro();
   let accountOpen = false;
-  const savedSlugs = readStoredSaved();
+  const savedSlugs = readStoredSaved(opts.validSlugs);
 
   const themeBtn = document.getElementById('btn-catalog-theme') as HTMLButtonElement | null;
   const accountBtn = document.getElementById('btn-account') as HTMLButtonElement | null;
