@@ -19,7 +19,12 @@ import AccountPopover from './AccountPopover.astro';
       <label for="catalog-search" class="sr-only">Поиск по binaries.cc</label>
       <input
         id="catalog-search"
-        type="search"
+        type="text"
+        inputmode="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="search-dropdown"
+        aria-expanded="false"
         autocomplete="off"
         placeholder="Поиск по binaries.cc"
         class="w-full min-w-0 border-0 bg-transparent text-[14.5px] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"

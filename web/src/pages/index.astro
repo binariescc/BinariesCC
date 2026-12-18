@@ -174,4 +174,14 @@ const catalog = groupCatalogEntries(await getCollection('items'));
     type="application/json"
     set:html={JSON.stringify(catalog.serialized)}
   />
+
+  <script>
+    import type { CatalogItem } from '../lib/catalog';
+    import { initApp } from '../scripts/app';
+
+    const dataNode = document.getElementById('catalog-data');
+    if (dataNode?.textContent) {
+      initApp(JSON.parse(dataNode.textContent) as CatalogItem[]);
+    }
+  </script>
 </BaseLayout>
