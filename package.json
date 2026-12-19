@@ -5,6 +5,12 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "preview": "pnpm --filter web preview",
-    "check": "pnpm --filter web check"
+    "check": "pnpm --filter web check && pnpm run check:functions",
+    "check:functions": "tsc -p functions/tsconfig.json --noEmit",
+    "seed:gen": "node scripts/generate-seed.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^5.9.3"
   }
 }

@@ -1,0 +1,75 @@
+---
+import { ArrowLeft, Mail, ShieldCheck } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="DMCA и правообладателям — binaries.cc"
+  description="Порядок обработки обращений правообладателей и удаления пакетов с витрины binaries.cc."
+>
+  <div class="mx-auto flex min-h-dvh max-w-[720px] flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <div class="flex items-center justify-between gap-4">
+      <a href="/" class="pill-btn-soft h-9 px-4 text-[13px] no-underline">
+        <ArrowLeft class="size-3.5" stroke-width={1.9} />
+        <span>В каталог</span>
+      </a>
+      <span class="mono-num text-[12px] text-[var(--subtle-foreground)]">binaries.cc</span>
+    </div>
+
+    <article class="surface-tile flex flex-col gap-6 p-6 sm:p-8">
+      <header class="flex flex-col gap-2">
+        <div class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <ShieldCheck class="size-4" stroke-width={1.75} />
+          <span class="text-[12.5px] font-medium">Правовая информация</span>
+        </div>
+        <h1 class="text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)] sm:text-[28px]">
+          DMCA и обращения правообладателей
+        </h1>
+        <p class="text-[14px] leading-relaxed text-[var(--muted-foreground)]">
+          binaries.cc — независимая витрина сборок и зеркал свободного и открытого программного
+          обеспечения для Linux. Мы уважаем лицензии авторов и права правообладателей.
+        </p>
+      </header>
+
+      <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+        <h2 class="text-[15.5px] font-medium text-[var(--foreground)]">
+          Порядок удаления материала
+        </h2>
+        <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+          Если вы являетесь правообладателем или уполномоченным представителем и считаете, что
+          конкретный пакет, архив или описание на binaries.cc нарушает ваши права либо условия
+          распространения, направьте уведомление на адрес ниже. Подтверждённые запросы
+          обрабатываются в течение 48 часов, ссылки и записи в каталоге удаляются без повторной
+          публикации.
+        </p>
+      </section>
+
+      <section class="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-5">
+        <h2 class="text-[15.5px] font-medium text-[var(--foreground)]">
+          Что указать в обращении
+        </h2>
+        <ul class="flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+          <li>Название пакета и точную ссылку на карточку или эндпоинт загрузки.</li>
+          <li>Подтверждение прав на объект или ссылку на официальный репозиторий проекта.</li>
+          <li>Контактный адрес электронной почты для подтверждения удаления.</li>
+        </ul>
+      </section>
+
+      <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+        <div class="text-[12px] font-medium text-[var(--muted-foreground)]">
+          Контакт для обращений
+        </div>
+        <div class="code-strip flex items-center justify-between gap-3 px-4 py-3">
+          <span class="mono-num text-[13px] text-[var(--foreground)]">dmca@binaries.cc</span>
+          <a
+            href="mailto:dmca@binaries.cc?subject=DMCA%20Request%20-%20binaries.cc"
+            class="pill-btn-primary h-8 px-4 text-[12.5px] no-underline"
+          >
+            <Mail class="size-3.5" stroke-width={1.9} />
+            <span>Написать</span>
+          </a>
+        </div>
+      </section>
+    </article>
+  </div>
+</BaseLayout>

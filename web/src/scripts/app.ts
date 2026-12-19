@@ -1,5 +1,6 @@
 import type { CatalogItem, RailSection } from '../lib/catalog';
 import { createCarouselController } from './carousel';
+import { syncLiveCatalog } from './catalog-sync';
 import { createFeedbackController } from './clipboard';
 import { createModalController } from './modal';
 import { createNavigationController } from './navigation';
@@ -16,7 +17,8 @@ const SECTION_SHORTCUTS: Record<string, RailSection> = {
   '6': 'saved',
 };
 
-export function initApp(items: readonly CatalogItem[]): void {
+export function initApp(initialItems: readonly CatalogItem[]): void {
+  const items: CatalogItem[] = [...initialItems];
   const bySlug = new Map<string, CatalogItem>(items.map((item) => [item.slug, item]));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -111,4 +113,11 @@ export function initApp(items: readonly CatalogItem[]): void {
     },
     { passive: true }
   );
+
+  void syncLiveCatalog({
+    items,
+    bySlug,
+    validSlugs,
+    onOpenItem: (slug, sourceEl) => modal.open(slug, sourceEl),
+  });
 }

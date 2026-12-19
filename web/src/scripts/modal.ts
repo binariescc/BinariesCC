@@ -1,5 +1,7 @@
 import {
   INSTALL_TABS,
+  getArtifactForTab,
+  getDownloadArtifact,
   getInstallCommand,
   type CatalogItem,
   type CatalogMirror,
@@ -161,11 +163,27 @@ export function createModalController(opts: ModalOptions): ModalController {
     tabLoop.start();
   };
 
+  const syncActiveArtifactUI = (item: CatalogItem) => {
+    const tabArtifact = getArtifactForTab(item, activeTab);
+    if (shaEl) {
+      shaEl.textContent = tabArtifact?.sha256 ?? item.sha256;
+    }
+    if (metaEl) {
+      const sizeText = tabArtifact?.size ?? item.size;
+      metaEl.textContent = `${item.license}, ${item.arch.join(' / ')}, ${item.libc}, ${sizeText}`;
+    }
+  };
+
   const renderCommandReel = (animateRoll: boolean) => {
     tabButtons.forEach((tab) => {
       tab.setAttribute('aria-pressed', String(tab.dataset.modalTab === activeTab));
     });
     updateTabPill(!animateRoll);
+
+    if (activeSlug) {
+      const currentItem = opts.bySlug.get(activeSlug);
+      if (currentItem) syncActiveArtifactUI(currentItem);
+    }
 
     if (!cmdTrack) return;
     const idx = Math.max(INSTALL_TABS.indexOf(activeTab), 0);
@@ -331,7 +349,16 @@ export function createModalController(opts: ModalOptions): ModalController {
     if (!activeSlug) return;
     const item = opts.bySlug.get(activeSlug);
     if (!item) return;
+
+    const artifact = getDownloadArtifact(item, activeTab);
     opts.feedback.pulseBrand();
+
+    if (artifact) {
+      opts.feedback.showToast(`Скачивание ${artifact.filename} (${artifact.size})`);
+      window.location.assign(artifact.url);
+      return;
+    }
+
     opts.feedback.showToast(`Скачивание ${item.name} v${item.version} (${item.size})`);
   });
 

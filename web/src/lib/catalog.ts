@@ -8,8 +8,18 @@ export type CatalogArch = CatalogEntry['data']['arch'][number];
 export type CatalogLibc = CatalogEntry['data']['libc'];
 export type RailSection = 'all' | 'apps' | 'games' | 'devcli' | 'repos' | 'saved';
 export type InstallTab = 'binary' | PackageManager;
+export type ArtifactFormat = 'tarball' | 'arch' | 'deb' | 'rpm';
 
 export const INSTALL_TABS: readonly InstallTab[] = ['binary', ...PACKAGE_MANAGERS];
+
+export interface CatalogArtifact {
+  readonly format: ArtifactFormat;
+  readonly filename: string;
+  readonly sizeBytes: number;
+  readonly size: string;
+  readonly sha256: string;
+  readonly url: string;
+}
 
 export const RAIL_SECTION_TITLES: Record<RailSection, string> = {
   all: 'Главная',
@@ -49,6 +59,8 @@ export interface CatalogItem {
   readonly binaryUrl: string;
   readonly mirrors: readonly CatalogMirror[];
   readonly repos: CatalogRepos;
+  readonly artifacts?: Partial<Record<ArtifactFormat, CatalogArtifact>>;
+  readonly downloadsCount?: number;
 }
 
 export interface GroupedCatalog {
@@ -106,10 +118,47 @@ export function groupCatalogEntries(entries: readonly CatalogEntry[]): GroupedCa
   };
 }
 
+export function getArtifactForTab(
+  item: Pick<CatalogItem, 'artifacts'>,
+  tab: InstallTab
+): CatalogArtifact | null {
+  const artifacts = item.artifacts;
+  if (!artifacts) return null;
+  if (tab === 'binary') return artifacts.tarball ?? null;
+  if (tab === 'pacman') return artifacts.arch ?? null;
+  if (tab === 'apt') return artifacts.deb ?? null;
+  if (tab === 'dnf') return artifacts.rpm ?? null;
+  return null;
+}
+
+export function getDownloadArtifact(
+  item: Pick<CatalogItem, 'artifacts'>,
+  tab: InstallTab
+): CatalogArtifact | null {
+  return (
+    getArtifactForTab(item, tab) ??
+    item.artifacts?.tarball ??
+    item.artifacts?.arch ??
+    item.artifacts?.deb ??
+    item.artifacts?.rpm ??
+    null
+  );
+}
+
 export function getInstallCommand(
-  item: Pick<CatalogItem, 'binaryUrl' | 'repos'>,
+  item: Pick<CatalogItem, 'binaryUrl' | 'repos' | 'artifacts'>,
   tab: InstallTab
 ): string {
+  const artifact = getArtifactForTab(item, tab);
+  if (artifact) {
+    const absUrl = artifact.url.startsWith('http')
+      ? artifact.url
+      : `https://binaries.cc${artifact.url}`;
+    if (tab === 'binary') return `curl -fsSL ${absUrl} -o ${artifact.filename}`;
+    if (tab === 'pacman') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo pacman -U ./${artifact.filename}`;
+    if (tab === 'apt') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo apt install ./${artifact.filename}`;
+    if (tab === 'dnf') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo dnf install ./${artifact.filename}`;
+  }
   return tab === 'binary' ? `curl -fsSLO ${item.binaryUrl}` : item.repos[tab];
 }
 
