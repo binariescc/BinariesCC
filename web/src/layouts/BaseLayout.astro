@@ -4,11 +4,13 @@ import '../styles/main.css';
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
   title = 'binaries.cc — Linux Binaries & Package Repositories',
   description = 'Curated static Linux binaries, native games, developer tools, and signed apt, pacman, dnf, and apk repositories.',
+  noindex = false,
 } = Astro.props;
 ---
 
@@ -19,6 +21,7 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0e11" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <title>{title}</title>
     <script is:inline>
       (() => {

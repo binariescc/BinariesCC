@@ -21,6 +21,19 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
+ * Constant-time string comparison via SHA-256 digest equality
+ * (avoids leaking secret length through early exit).
+ */
+export async function constantTimeEqualStrings(a: string, b: string): Promise<boolean> {
+  if (!a || !b) return false;
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', textEncoder.encode(a)),
+    crypto.subtle.digest('SHA-256', textEncoder.encode(b)),
+  ]);
+  return constantTimeEqual(new Uint8Array(hashA), new Uint8Array(hashB));
+}
+
+/**
  * Verifies `X-Signature-256: sha256=<hex>` against HMAC-SHA256(secret, rawBody)
  * using constant-time byte comparison.
  */
