@@ -1,5 +1,5 @@
 ---
-import { Bookmark, User } from '@lucide/astro';
+import { Bookmark, LogIn, LogOut, Shield, User } from '@lucide/astro';
 import { PACKAGE_MANAGERS } from '../data/repos';
 ---
 
@@ -9,18 +9,30 @@ import { PACKAGE_MANAGERS } from '../data/repos';
   aria-hidden="true"
   role="dialog"
   aria-label="Аккаунт и настройки пакетного менеджера"
-  class="account-popover surface-float absolute top-14 right-0 z-50 flex w-[272px] flex-col gap-3 p-4"
+  class="account-popover surface-float absolute top-14 right-0 z-50 flex w-[276px] flex-col gap-3 p-4"
 >
   <div class="flex items-center gap-3">
-    <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)]">
+    <div
+      id="account-avatar-fallback"
+      class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)]"
+    >
       <User class="size-4 text-[var(--foreground)]" stroke-width={1.8} />
     </div>
+    <img
+      id="account-avatar-img"
+      alt=""
+      referrerpolicy="no-referrer"
+      class="hidden size-10 shrink-0 rounded-full bg-[var(--secondary)] object-cover"
+    />
     <div class="min-w-0">
-      <div class="truncate text-[13.5px] font-medium text-[var(--foreground)]">
+      <div
+        id="account-display-name"
+        class="truncate text-[13.5px] font-medium text-[var(--foreground)]"
+      >
         Linux desktop
       </div>
-      <div class="mono-num text-[11.5px] text-[var(--muted-foreground)]">
-        x86_64, <span id="account-distro-label">pacman</span>
+      <div class="truncate text-[11.5px] text-[var(--muted-foreground)]">
+        <span id="account-subtitle-prefix">x86_64</span> · <span id="account-distro-label" class="mono-num">pacman</span>
       </div>
     </div>
   </div>
@@ -57,5 +69,43 @@ import { PACKAGE_MANAGERS } from '../data/repos';
         2
       </span>
     </button>
+
+    <div id="account-guest-actions" class="pt-1.5">
+      <a
+        href="/api/auth/google"
+        class="pill-btn-primary h-9 w-full px-3.5 text-[12.5px] no-underline"
+      >
+        <LogIn class="size-3.5" stroke-width={1.9} />
+        <span>Войти через Google</span>
+      </a>
+    </div>
+
+    <div
+      id="account-user-actions"
+      class="mt-1 hidden flex-col gap-1 border-t border-[var(--hairline)] pt-2"
+    >
+      <a
+        id="account-admin-link"
+        href="/admin"
+        class="pill-btn-ghost pill-row hidden h-9 w-full px-2.5 text-[13px] no-underline"
+      >
+        <span class="flex items-center gap-2">
+          <Shield class="size-3.5" stroke-width={1.75} />
+          Админка
+        </span>
+        <span class="mono-num text-[11px] text-[var(--subtle-foreground)]">/admin</span>
+      </a>
+
+      <button
+        id="account-logout-btn"
+        type="button"
+        class="pill-btn-ghost pill-row h-9 w-full px-2.5 text-[13px]"
+      >
+        <span class="flex items-center gap-2">
+          <LogOut class="size-3.5" stroke-width={1.75} />
+          Выйти
+        </span>
+      </button>
+    </div>
   </div>
 </div>

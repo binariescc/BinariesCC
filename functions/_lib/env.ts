@@ -7,8 +7,7 @@ export interface Env {
   VK_TOKEN?: string;
   WEBHOOK_SECRET?: string;
   CF_DEPLOY_HOOK?: string;
-  CF_ACCESS_TEAM_DOMAIN?: string;
-  CF_ACCESS_AUD?: string;
+  ADMIN_EMAILS?: string;
   ADMIN_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

@@ -132,11 +132,15 @@ export function initAdmin(): void {
 
   // Auth helpers
   const authPill = document.getElementById('admin-auth-pill');
+  const topLogoutBtn = document.getElementById('btn-top-logout');
   const authBanner = document.getElementById('admin-auth-banner');
+  const authTitle = document.getElementById('admin-auth-title');
   const authMessage = document.getElementById('admin-auth-message');
+  const googleLoginBtn = document.getElementById('btn-google-login');
   const localSecretForm = document.getElementById('local-secret-form') as HTMLFormElement | null;
   const localSecretInput = document.getElementById('local-secret-input') as HTMLInputElement | null;
-  const cfReloginBtn = document.getElementById('btn-cf-relogin');
+  const forbiddenActions = document.getElementById('admin-forbidden-actions');
+  const forbiddenLogoutBtn = document.getElementById('btn-forbidden-logout');
 
   const getLocalSecret = (): string => {
     try {
@@ -169,31 +173,61 @@ export function initAdmin(): void {
   const showAuthRequired = (mode: string, message?: string) => {
     if (!authBanner || !authMessage) return;
     setFlexVisible(authBanner, true);
-    if (mode === 'local-secret') {
-      authMessage.textContent =
-        message || 'Локальный режим разработки: введите X-Admin-Secret для доступа к API.';
-      setFlexVisible(localSecretForm, true);
-      cfReloginBtn?.classList.add('hidden');
-      localSecretInput?.focus();
-    } else {
-      authMessage.textContent =
-        message || 'Сессия Cloudflare Access неактивна или истекла.';
-      setFlexVisible(localSecretForm, false);
-      cfReloginBtn?.classList.remove('hidden');
-    }
+    if (authTitle) authTitle.textContent = 'Вход в панель публикации';
+    authMessage.textContent =
+      message || 'Войдите через Google-аккаунт с правами администратора.';
+    googleLoginBtn?.classList.remove('hidden');
+    googleLoginBtn?.classList.add('inline-flex');
+    const allowLocal = mode === 'google-or-local' || mode === 'local-secret';
+    setFlexVisible(localSecretForm, allowLocal);
+    setFlexVisible(forbiddenActions, false);
     authPill?.classList.add('hidden');
+    topLogoutBtn?.classList.add('hidden');
   };
 
-  const hideAuthBanner = (mode: string) => {
+  const showForbidden = (email?: string, message?: string) => {
+    if (!authBanner || !authMessage) return;
+    setFlexVisible(authBanner, true);
+    if (authTitle) authTitle.textContent = 'Нет прав администратора';
+    authMessage.textContent = email
+      ? `Аккаунт ${email} авторизован с ролью user. Для доступа к публикации нужна роль admin.`
+      : message || 'Этот аккаунт не обладает правами администратора.';
+    googleLoginBtn?.classList.add('hidden');
+    googleLoginBtn?.classList.remove('inline-flex');
+    setFlexVisible(localSecretForm, false);
+    setFlexVisible(forbiddenActions, true);
+    authPill?.classList.add('hidden');
+    topLogoutBtn?.classList.add('hidden');
+  };
+
+  const hideAuthBanner = (mode: string, email?: string) => {
     setFlexVisible(authBanner, false);
     if (authPill) {
-      authPill.textContent = mode === 'cf-access' ? 'CF Access' : 'Local Dev';
+      authPill.textContent =
+        mode === 'google' ? (email ? `${email} · admin` : 'Google · admin') : 'Local Dev';
       authPill.classList.remove('hidden');
+    }
+    if (topLogoutBtn) {
+      const showLogout = mode === 'google';
+      topLogoutBtn.classList.toggle('hidden', !showLogout);
+      topLogoutBtn.classList.toggle('inline-flex', showLogout);
     }
   };
 
-  cfReloginBtn?.addEventListener('click', () => {
-    window.location.reload();
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    setLocalSecret('');
+    feedback.showToast('Вы вышли из аккаунта');
+    void fetchJobs(false);
+  };
+
+  topLogoutBtn?.addEventListener('click', () => {
+    void handleLogout();
+  });
+  forbiddenLogoutBtn?.addEventListener('click', () => {
+    void handleLogout();
   });
 
   // Segmented source mode tabs with spring sliding indicator
@@ -656,13 +690,36 @@ export function initAdmin(): void {
       const data = (await res.json().catch(() => ({}))) as {
         jobs?: BuildJob[];
         auth_mode?: string;
+        auth_email?: string;
+        email?: string;
         error?: string;
       };
 
       if (res.status === 401) {
         hasActiveJobs = false;
-        showAuthRequired(data.auth_mode || 'cf-access', data.error);
+        showAuthRequired(data.auth_mode || 'google', data.error);
         if (jobsPollLabel) jobsPollLabel.textContent = 'Требуется вход';
+        if (jobsListEl) {
+          jobsListEl.replaceChildren();
+          const msg = document.createElement('div');
+          msg.className = 'rounded-[16px] bg-[var(--code-bg)] px-4 py-6 text-center text-[13px] text-[var(--muted-foreground)]';
+          msg.textContent = 'Войдите, чтобы увидеть историю сборок.';
+          jobsListEl.append(msg);
+        }
+        return;
+      }
+
+      if (res.status === 403) {
+        hasActiveJobs = false;
+        showForbidden(data.email, data.error);
+        if (jobsPollLabel) jobsPollLabel.textContent = 'Нет прав';
+        if (jobsListEl) {
+          jobsListEl.replaceChildren();
+          const msg = document.createElement('div');
+          msg.className = 'rounded-[16px] bg-[var(--code-bg)] px-4 py-6 text-center text-[13px] text-[var(--muted-foreground)]';
+          msg.textContent = 'История сборок доступна только администраторам.';
+          jobsListEl.append(msg);
+        }
         return;
       }
 
@@ -673,7 +730,7 @@ export function initAdmin(): void {
         return;
       }
 
-      hideAuthBanner(data.auth_mode || 'cf-access');
+      hideAuthBanner(data.auth_mode || 'google', data.auth_email);
       const jobs = Array.isArray(data.jobs) ? data.jobs : [];
       renderJobs(jobs);
 
@@ -827,12 +884,19 @@ export function initAdmin(): void {
         ok?: boolean;
         job_id?: string;
         auth_mode?: string;
+        email?: string;
         error?: string;
       };
 
       if (res.status === 401) {
-        showAuthRequired(data.auth_mode || 'cf-access', data.error);
-        showFormError('Авторизация не пройдена — подтвердите доступ выше.');
+        showAuthRequired(data.auth_mode || 'google', data.error);
+        showFormError('Войдите через Google, чтобы запускать сборки.');
+        return;
+      }
+
+      if (res.status === 403) {
+        showForbidden(data.email, data.error);
+        showFormError('Нет прав администратора для публикации пакетов.');
         return;
       }
 

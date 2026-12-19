@@ -28,6 +28,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env, data }) => {
   return jsonResponse(
     {
       auth_mode: auth?.mode ?? 'unknown',
+      auth_email: auth?.email ?? '',
       jobs: result.results ?? [],
     },
     { headers: { 'Cache-Control': 'no-store' } }

@@ -19,6 +19,16 @@ export interface PreferencesController {
   setAccountOpen(open: boolean): void;
 }
 
+interface AuthUser {
+  id: number;
+  email: string | null;
+  display_name: string;
+  avatar_url: string | null;
+  role: 'user' | 'admin';
+  preferred_distro: string;
+  saved_slugs: string[];
+}
+
 const THEME_STORAGE_KEY = 'binariescc-theme';
 const DISTRO_STORAGE_KEY = 'binariescc-distro';
 const SAVED_STORAGE_KEY = 'binariescc-saved';
@@ -54,19 +64,28 @@ function readStoredSaved(validSlugs: ReadonlySet<string>): Set<string> {
 
 /**
  * Manages dark/light theme, preferred Linux package manager, saved package slugs,
- * and the origin-aware account popover.
+ * Google OAuth account state sync, and the origin-aware account popover.
  */
 export function createPreferencesController(
   opts: PreferencesOptions
 ): PreferencesController {
   let activeDistro: PackageManager = readStoredDistro();
   let accountOpen = false;
+  let currentUser: AuthUser | null = null;
   const savedSlugs = readStoredSaved(opts.validSlugs);
 
   const themeBtn = document.getElementById('btn-catalog-theme') as HTMLButtonElement | null;
   const accountBtn = document.getElementById('btn-account') as HTMLButtonElement | null;
   const accountPopover = document.getElementById('account-popover');
   const accountDistroLabel = document.getElementById('account-distro-label');
+  const accountDisplayName = document.getElementById('account-display-name');
+  const accountSubtitlePrefix = document.getElementById('account-subtitle-prefix');
+  const accountAvatarFallback = document.getElementById('account-avatar-fallback');
+  const accountAvatarImg = document.getElementById('account-avatar-img') as HTMLImageElement | null;
+  const accountGuestActions = document.getElementById('account-guest-actions');
+  const accountUserActions = document.getElementById('account-user-actions');
+  const accountAdminLink = document.getElementById('account-admin-link');
+  const accountLogoutBtn = document.getElementById('account-logout-btn');
   const savedCountBadge = document.getElementById('saved-count-badge');
   const distroButtons = document.querySelectorAll<HTMLButtonElement>('[data-distro-pick]');
   const openSavedBtn = document.getElementById('account-open-saved');
@@ -87,13 +106,64 @@ export function createPreferencesController(
     if (accountDistroLabel) {
       accountDistroLabel.textContent = activeDistro;
     }
-    opts.topTooltip?.updateLabel(1, `Профиль · ${activeDistro}`);
+    const labelPrefix = currentUser ? currentUser.display_name : 'Профиль';
+    opts.topTooltip?.updateLabel(1, `${labelPrefix} · ${activeDistro}`);
   };
 
   const syncSavedBadge = () => {
     if (savedCountBadge) {
       savedCountBadge.textContent = String(savedSlugs.size);
     }
+  };
+
+  const syncAuthUI = () => {
+    const signedIn = currentUser !== null;
+
+    if (accountDisplayName) {
+      accountDisplayName.textContent = currentUser ? currentUser.display_name : 'Linux desktop';
+    }
+    if (accountSubtitlePrefix) {
+      accountSubtitlePrefix.textContent = currentUser?.email || (signedIn ? 'Google' : 'x86_64');
+    }
+
+    if (accountAvatarImg && accountAvatarFallback) {
+      if (currentUser?.avatar_url) {
+        accountAvatarImg.src = currentUser.avatar_url;
+        accountAvatarImg.alt = currentUser.display_name;
+        accountAvatarImg.classList.remove('hidden');
+        accountAvatarFallback.classList.add('hidden');
+      } else {
+        accountAvatarImg.removeAttribute('src');
+        accountAvatarImg.classList.add('hidden');
+        accountAvatarFallback.classList.remove('hidden');
+      }
+    }
+
+    accountGuestActions?.classList.toggle('hidden', signedIn);
+    if (accountUserActions) {
+      accountUserActions.classList.toggle('hidden', !signedIn);
+      accountUserActions.classList.toggle('flex', signedIn);
+    }
+
+    const isAdmin = currentUser?.role === 'admin';
+    if (accountAdminLink) {
+      accountAdminLink.classList.toggle('hidden', !isAdmin);
+      accountAdminLink.classList.toggle('inline-flex', isAdmin);
+    }
+
+    syncDistroUI();
+  };
+
+  const pushPreferencesToServer = () => {
+    if (!currentUser) return;
+    void fetch('/api/auth/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        preferred_distro: activeDistro,
+        saved_slugs: [...savedSlugs],
+      }),
+    }).catch(() => {});
   };
 
   const setAccountOpen = (open: boolean) => {
@@ -124,8 +194,14 @@ export function createPreferencesController(
 
     syncSavedBadge();
     opts.onSavedChange();
+    pushPreferencesToServer();
     return added;
   };
+
+  accountAvatarImg?.addEventListener('error', () => {
+    accountAvatarImg.classList.add('hidden');
+    accountAvatarFallback?.classList.remove('hidden');
+  });
 
   themeBtn?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -152,6 +228,7 @@ export function createPreferencesController(
         localStorage.setItem(DISTRO_STORAGE_KEY, activeDistro);
       } catch {}
       syncDistroUI();
+      pushPreferencesToServer();
       opts.feedback.showToast(`Выбран пакетный менеджер ${activeDistro}`);
     });
   });
@@ -159,6 +236,16 @@ export function createPreferencesController(
   openSavedBtn?.addEventListener('click', () => {
     setAccountOpen(false);
     opts.onOpenSaved();
+  });
+
+  accountLogoutBtn?.addEventListener('click', async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    currentUser = null;
+    syncAuthUI();
+    setAccountOpen(false);
+    opts.feedback.showToast('Вы вышли из аккаунта');
   });
 
   document.addEventListener('click', (e) => {
@@ -173,9 +260,43 @@ export function createPreferencesController(
     }
   });
 
+  const hydrateAuthSession = async () => {
+    try {
+      const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const data = (await res.json()) as { user?: AuthUser | null };
+      if (!data.user) return;
+
+      currentUser = data.user;
+      if (isPackageManager(data.user.preferred_distro)) {
+        activeDistro = data.user.preferred_distro;
+        try {
+          localStorage.setItem(DISTRO_STORAGE_KEY, activeDistro);
+        } catch {}
+      }
+
+      if (Array.isArray(data.user.saved_slugs)) {
+        savedSlugs.clear();
+        for (const slug of data.user.saved_slugs) {
+          if (opts.validSlugs.has(slug)) savedSlugs.add(slug);
+        }
+        try {
+          localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify([...savedSlugs]));
+        } catch {}
+        syncSavedBadge();
+        opts.onSavedChange();
+      }
+
+      syncAuthUI();
+    } catch {
+      // Static preview or offline mode — stay gracefully in local guest mode
+    }
+  };
+
   syncThemeUI();
   syncDistroUI();
   syncSavedBadge();
+  void hydrateAuthSession();
 
   return {
     getPackageManager: () => activeDistro,
