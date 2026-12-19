@@ -170,11 +170,12 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
       </div>
     </section>
 
+    <main class="admin-sheet flex flex-col gap-6">
     <!-- Main 2-column Console Grid (Publish View) -->
     <div
       id="admin-view-publish"
       role="tabpanel"
-      class="page-sheet grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]"
+      class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]"
     >
       <!-- Left: Publish Package Form -->
       <section class="surface-panel flex flex-col gap-6 p-5 sm:p-7">
@@ -751,7 +752,7 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
     <section
       id="admin-view-packages"
       role="tabpanel"
-      class="page-sheet surface-panel hidden flex-col gap-5 p-5 sm:p-7"
+      class="surface-panel hidden flex-col gap-5 p-5 sm:p-7"
     >
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -802,7 +803,7 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
     <section
       id="admin-view-users"
       role="tabpanel"
-      class="page-sheet surface-panel hidden flex-col gap-5 p-5 sm:p-7"
+      class="surface-panel hidden flex-col gap-5 p-5 sm:p-7"
     >
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -855,6 +856,7 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
         </div>
       </div>
     </section>
+    </main>
   </div>
 
   <Toast />

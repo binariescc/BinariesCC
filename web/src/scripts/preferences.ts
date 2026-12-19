@@ -182,6 +182,7 @@ export function createPreferencesController(
 
   const setAccountOpen = (open: boolean) => {
     accountOpen = open;
+    if (open) opts.topTooltip?.hide();
     if (!open) resetDeleteArm();
     if (accountPopover) {
       accountPopover.dataset.open = String(open);

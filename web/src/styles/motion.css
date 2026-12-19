@@ -81,6 +81,23 @@
     );
   }
 
+  .reel-tooltip-anchor[data-axis="horizontal"] .reel-viewport {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 8%,
+      #000 92%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 8%,
+      #000 92%,
+      transparent 100%
+    );
+  }
+
   .reel-row {
     display: flex;
     align-items: center;
@@ -89,6 +106,10 @@
     padding: 0 13px;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .reel-tooltip-anchor[data-axis="horizontal"] .reel-row {
+    justify-content: center;
   }
 
   .reel-label {
@@ -194,8 +215,16 @@
   }
 
   /* 7. Cross-document page transitions & directional title reel */
-  .page-sheet {
-    view-transition-name: page-sheet;
+  .catalog-sheet {
+    view-transition-name: catalog-sheet;
+  }
+
+  .admin-sheet {
+    view-transition-name: admin-sheet;
+  }
+
+  .legal-sheet {
+    view-transition-name: legal-sheet;
   }
 
   .legal-back-btn {
@@ -281,18 +310,39 @@
   animation-timing-function: ease;
 }
 
-::view-transition-old(page-sheet) {
+::view-transition-group(legal-sheet) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--ease-spring-sheet);
+}
+
+::view-transition-image-pair(legal-sheet) {
+  overflow: clip;
+}
+
+::view-transition-old(legal-sheet),
+::view-transition-new(legal-sheet) {
+  width: 100%;
+  height: auto;
+}
+
+::view-transition-old(catalog-sheet),
+::view-transition-old(admin-sheet),
+::view-transition-old(legal-sheet) {
   animation: pageReelOut 150ms var(--ease-out) both;
 }
 
-::view-transition-new(page-sheet) {
+::view-transition-new(catalog-sheet),
+::view-transition-new(admin-sheet),
+::view-transition-new(legal-sheet) {
   animation:
     pageReelInTransform 400ms var(--ease-spring-sheet) both,
     pageReelInReveal 190ms var(--ease-out) both;
 }
 
 @supports not (view-transition-name: none) {
-  .page-sheet {
+  .catalog-sheet,
+  .admin-sheet,
+  .legal-sheet {
     animation:
       pageReelInTransform 400ms var(--ease-spring-sheet) both,
       pageReelInReveal 190ms var(--ease-out) both;
@@ -399,19 +449,26 @@
 
   .cascade-enter,
   .brand-mark[data-pulse="true"],
-  .page-sheet {
+  .catalog-sheet,
+  .admin-sheet,
+  .legal-sheet {
     animation: none;
   }
 
-  ::view-transition-group(legal-active-pill) {
+  ::view-transition-group(legal-active-pill),
+  ::view-transition-group(legal-sheet) {
     animation-duration: 1ms;
   }
 
-  ::view-transition-old(page-sheet) {
+  ::view-transition-old(catalog-sheet),
+  ::view-transition-old(admin-sheet),
+  ::view-transition-old(legal-sheet) {
     animation: pageFadeOut 130ms ease both;
   }
 
-  ::view-transition-new(page-sheet) {
+  ::view-transition-new(catalog-sheet),
+  ::view-transition-new(admin-sheet),
+  ::view-transition-new(legal-sheet) {
     animation: pageFadeIn 150ms ease both;
   }
 }
