@@ -1,8 +1,10 @@
+import { createAdminUsersController } from './admin-users';
 import { createFeedbackController } from './clipboard';
 import { uploadFileToGoogleDrive } from './gdrive-upload';
 import { createSpringLoop, Spring1D, SPRING_SNAPPY } from './spring';
 
 type SourceMode = 'gdrive' | 'url';
+type AdminView = 'publish' | 'users';
 type JobStatus = 'queued' | 'running' | 'success' | 'failed';
 
 interface BuildJob {
@@ -221,6 +223,7 @@ export function initAdmin(): void {
     setLocalSecret('');
     feedback.showToast('Вы вышли из аккаунта');
     void fetchJobs(false);
+    void usersCtrl.load(true);
   };
 
   topLogoutBtn?.addEventListener('click', () => {
@@ -228,6 +231,91 @@ export function initAdmin(): void {
   });
   forbiddenLogoutBtn?.addEventListener('click', () => {
     void handleLogout();
+  });
+
+  // Top admin view switcher (Публикация | Пользователи) with Spring1D pill
+  const adminTabsList = document.getElementById('admin-section-tabs');
+  const adminTabPill = document.getElementById('admin-section-pill');
+  const adminTabButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-admin-view]')
+  );
+  const publishViewEl = document.getElementById('admin-view-publish');
+  const usersViewEl = document.getElementById('admin-view-users');
+
+  let activeAdminView: AdminView = 'publish';
+  const viewPillX = new Spring1D(0, SPRING_SNAPPY);
+  const viewPillW = new Spring1D(0, SPRING_SNAPPY);
+
+  const renderAdminViewPill = () => {
+    if (!adminTabPill) return;
+    adminTabPill.style.transform = `translate3d(${viewPillX.value}px, 0, 0)`;
+    adminTabPill.style.width = `${viewPillW.value}px`;
+  };
+
+  const viewPillLoop = createSpringLoop((dt) => {
+    viewPillX.step(dt);
+    viewPillW.step(dt);
+    renderAdminViewPill();
+    if (viewPillX.isSettled(0.05, 0.2) && viewPillW.isSettled(0.05, 0.2)) {
+      viewPillX.snap(viewPillX.target);
+      viewPillW.snap(viewPillW.target);
+      renderAdminViewPill();
+      return true;
+    }
+    return false;
+  });
+
+  const moveAdminViewPillTo = (btn: HTMLButtonElement, immediate: boolean) => {
+    if (!adminTabsList || !adminTabPill) return;
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    if (immediate || reducedMotion) {
+      viewPillLoop.stop();
+      viewPillX.snap(x);
+      viewPillW.snap(w);
+      renderAdminViewPill();
+      return;
+    }
+    viewPillX.setTarget(x);
+    viewPillW.setTarget(w);
+    viewPillLoop.start();
+  };
+
+  const usersCtrl = createAdminUsersController({
+    getAuthHeaders,
+    feedback,
+    onUnauthorized: (status, data) => {
+      if (status === 401) showAuthRequired(data.auth_mode || 'google', data.error);
+      else showForbidden(data.email, data.error);
+    },
+  });
+
+  const setAdminView = (view: AdminView, immediate = false) => {
+    activeAdminView = view;
+    adminTabButtons.forEach((btn) => {
+      const selected = btn.dataset.adminView === view;
+      btn.setAttribute('aria-selected', String(selected));
+      btn.dataset.active = String(selected);
+      if (selected) moveAdminViewPillTo(btn, immediate);
+    });
+    if (publishViewEl) {
+      publishViewEl.classList.toggle('hidden', view !== 'publish');
+      publishViewEl.classList.toggle('grid', view === 'publish');
+    }
+    setFlexVisible(usersViewEl, view === 'users');
+    if (view === 'users') {
+      void usersCtrl.load(false);
+    } else {
+      const currentSource = tabButtons.find((b) => b.dataset.sourceTab === activeMode);
+      if (currentSource) moveTabPillTo(currentSource, true);
+    }
+  };
+
+  adminTabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next: AdminView = btn.dataset.adminView === 'users' ? 'users' : 'publish';
+      if (next !== activeAdminView) setAdminView(next, false);
+    });
   });
 
   // Segmented source mode tabs with spring sliding indicator
@@ -301,6 +389,8 @@ export function initAdmin(): void {
   window.addEventListener('resize', () => {
     const current = tabButtons.find((b) => b.dataset.sourceTab === activeMode);
     if (current) moveTabPillTo(current, true);
+    const currentAdmin = adminTabButtons.find((b) => b.dataset.adminView === activeAdminView);
+    if (currentAdmin) moveAdminViewPillTo(currentAdmin, true);
   });
 
   // Form references
@@ -753,6 +843,7 @@ export function initAdmin(): void {
     setLocalSecret(val);
     if (localSecretInput) localSecretInput.value = '';
     void fetchJobs(false);
+    void usersCtrl.load(true);
   });
 
   refreshJobsBtn?.addEventListener('click', () => {
@@ -933,7 +1024,10 @@ export function initAdmin(): void {
   // Initial state
   document.fonts?.ready.then(() => {
     setSourceMode('gdrive', true);
+    setAdminView(activeAdminView, true);
   });
   setSourceMode('gdrive', true);
+  setAdminView('publish', true);
   void fetchJobs(false);
+  void usersCtrl.load(true);
 }

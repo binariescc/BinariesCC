@@ -165,19 +165,41 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .run();
     userId = existing.id;
   } else {
-    const initialRole = promoteAdmin ? 'admin' : 'user';
-    const inserted = await env.DB.prepare(
-      `INSERT INTO users (google_sub, email, display_name, avatar_url, role, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       RETURNING id`
-    )
-      .bind(googleSub, email, displayName, avatarUrl, initialRole, nowIso, nowIso)
-      .first<{ id: number }>();
+    const preInvited =
+      emailVerified && email
+        ? await env.DB.prepare(
+            `SELECT id, role FROM users WHERE google_sub IS NULL AND LOWER(email) = ? LIMIT 1`
+          )
+            .bind(email)
+            .first<ExistingUserRow>()
+        : null;
 
-    if (!inserted) {
-      return withClearedState(errorResponse(500, 'Failed to create user record'), request);
+    if (preInvited) {
+      const nextRole =
+        promoteAdmin || preInvited.role === 'admin' ? 'admin' : 'user';
+      await env.DB.prepare(
+        `UPDATE users
+         SET google_sub = ?, email = ?, display_name = ?, avatar_url = ?, role = ?, updated_at = ?
+         WHERE id = ?`
+      )
+        .bind(googleSub, email, displayName, avatarUrl, nextRole, nowIso, preInvited.id)
+        .run();
+      userId = preInvited.id;
+    } else {
+      const initialRole = promoteAdmin ? 'admin' : 'user';
+      const inserted = await env.DB.prepare(
+        `INSERT INTO users (google_sub, email, display_name, avatar_url, role, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         RETURNING id`
+      )
+        .bind(googleSub, email, displayName, avatarUrl, initialRole, nowIso, nowIso)
+        .first<{ id: number }>();
+
+      if (!inserted) {
+        return withClearedState(errorResponse(500, 'Failed to create user record'), request);
+      }
+      userId = inserted.id;
     }
-    userId = inserted.id;
   }
 
   const session = await createSession(env, userId);
