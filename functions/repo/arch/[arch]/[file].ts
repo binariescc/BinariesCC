@@ -5,7 +5,7 @@ import {
   decodeBase64Bytes,
   type PacmanPackageEntry,
 } from '../../../_lib/pacman-db';
-import { resolveVkDocUrl } from '../../../_lib/vk';
+import { parseVkDocRef, resolveVkDocUrl, streamChunkedVkArtifact } from '../../../_lib/vk';
 
 type SupportedArch = 'x86_64' | 'aarch64';
 
@@ -30,6 +30,8 @@ interface RepoArtifactRow {
 
 interface PackageLookupRow {
   package_slug: string;
+  filename: string;
+  size_bytes: number;
   vk_doc: string | null;
   mirror_url: string | null;
   pgp_sig_b64: string | null;
@@ -186,7 +188,7 @@ async function handlePackageDownload(
   }
 
   const row = await context.env.DB.prepare(
-    `SELECT package_slug, vk_doc, mirror_url, pgp_sig_b64
+    `SELECT package_slug, filename, size_bytes, vk_doc, mirror_url, pgp_sig_b64
      FROM artifacts
      WHERE format = 'arch' AND arch = ? AND filename = ?
      LIMIT 1`
@@ -198,8 +200,37 @@ async function handlePackageDownload(
     return new Response('Package not found', { status: 404 });
   }
 
+  const parsedVk = parseVkDocRef(row.vk_doc);
+
+  if (parsedVk?.kind === 'chunked') {
+    const streamed = await streamChunkedVkArtifact({
+      request: context.request,
+      env: context.env,
+      waitUntil: (p) => context.waitUntil(p),
+      ref: parsedVk,
+      totalSize: Number(row.size_bytes) || 0,
+      filename: row.filename,
+      isHead,
+      contentType: 'application/zstd',
+    });
+
+    if (streamed) {
+      if (streamed.shouldCountDownload) {
+        context.waitUntil(
+          context.env.DB.prepare(
+            `UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?`
+          )
+            .bind(row.package_slug)
+            .run()
+            .catch(() => {})
+        );
+      }
+      return streamed.response;
+    }
+  }
+
   let targetUrl: string | null = null;
-  if (row.vk_doc) {
+  if (parsedVk?.kind === 'single' && row.vk_doc) {
     targetUrl = await resolveVkDocUrl(row.vk_doc, context.env, (p) => context.waitUntil(p));
   }
   if (!targetUrl && row.mirror_url && row.mirror_url.startsWith('https://')) {

@@ -8,6 +8,7 @@ import {
   type ArtifactFormat,
   type Env,
 } from '../../_lib/env';
+import { parseVkDocRef } from '../../_lib/vk';
 
 interface WebhookArtifactInput {
   format: ArtifactFormat;
@@ -84,10 +85,14 @@ function validateArtifacts(
   for (const item of list) {
     if (!item || typeof item !== 'object') return null;
     const rec = item as Record<string, unknown>;
-    const vkDoc =
+    const rawVkDoc =
       typeof rec.vk_doc === 'string' && rec.vk_doc.trim().length > 0
         ? rec.vk_doc.trim()
         : null;
+    if (rawVkDoc && !parseVkDocRef(rawVkDoc)) {
+      return null;
+    }
+    const vkDoc = rawVkDoc;
     const mirrorUrl =
       typeof rec.mirror_url === 'string' && rec.mirror_url.trim().startsWith('https://')
         ? rec.mirror_url.trim()
