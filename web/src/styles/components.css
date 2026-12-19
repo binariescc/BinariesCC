@@ -204,6 +204,8 @@
   }
 
   .detail-scrim {
+    overscroll-behavior: contain;
+    touch-action: none;
     transition: opacity 200ms ease;
   }
 

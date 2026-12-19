@@ -35,6 +35,12 @@
       color 200ms ease;
   }
 
+  html[data-modal-open="true"],
+  html[data-modal-open="true"] body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   button:focus-visible,
   a:focus-visible,
   [role="button"]:focus-visible {

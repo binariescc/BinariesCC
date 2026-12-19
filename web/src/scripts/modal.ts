@@ -249,6 +249,7 @@ export function createModalController(opts: ModalOptions): ModalController {
     });
 
     syncSaveButton();
+    document.documentElement.dataset.modalOpen = 'true';
     scrim.dataset.open = 'true';
     scrim.setAttribute('aria-hidden', 'false');
     renderCommandReel(false);
@@ -293,6 +294,7 @@ export function createModalController(opts: ModalOptions): ModalController {
 
     scrim.dataset.open = 'false';
     scrim.setAttribute('aria-hidden', 'true');
+    delete document.documentElement.dataset.modalOpen;
     sourceEl?.focus({ preventScroll: true });
     if (opts.reducedMotion) return;
 
