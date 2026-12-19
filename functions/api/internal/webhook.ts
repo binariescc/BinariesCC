@@ -10,12 +10,20 @@ import {
 } from '../../_lib/env';
 
 interface WebhookArtifactInput {
-  format: string;
+  format: ArtifactFormat;
+  arch: 'x86_64' | 'aarch64';
   filename: string;
+  pkgrel: number;
   size_bytes: number;
+  installed_size: number;
+  build_date: number;
+  packager: string;
+  depends: string[];
+  files: string[];
   sha256: string;
-  vk_doc?: string | null;
-  mirror_url?: string | null;
+  pgp_sig_b64: string | null;
+  vk_doc: string | null;
+  mirror_url: string | null;
 }
 
 interface WebhookPackageInput {
@@ -48,9 +56,29 @@ interface WebhookPayload {
 
 const VALID_CATEGORIES = new Set(['apps', 'games', 'dev', 'cli']);
 const VALID_LIBC = new Set(['static', 'musl', 'glibc', 'appimage']);
+const VALID_ARCH = new Set(['x86_64', 'aarch64']);
 const SHA256_RE = /^[a-f0-9]{64}$/i;
+const BASE64_RE = /^[A-Za-z0-9+/=]{32,4096}$/;
+const DEFAULT_PACKAGER = 'binaries.cc <maintainers@binaries.cc>';
 
-function validateArtifacts(list: unknown): WebhookArtifactInput[] | null {
+function sanitizeStringArray(raw: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim().slice(0, maxLen);
+    if (!clean) continue;
+    out.push(clean);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function validateArtifacts(
+  list: unknown,
+  defaultArch: 'x86_64' | 'aarch64',
+  fallbackBuildDate: number
+): WebhookArtifactInput[] | null {
   if (!Array.isArray(list)) return null;
   const out: WebhookArtifactInput[] = [];
   for (const item of list) {
@@ -64,6 +92,33 @@ function validateArtifacts(list: unknown): WebhookArtifactInput[] | null {
       typeof rec.mirror_url === 'string' && rec.mirror_url.trim().startsWith('https://')
         ? rec.mirror_url.trim()
         : null;
+    const rawArch = typeof rec.arch === 'string' ? rec.arch.trim() : defaultArch;
+    const arch: 'x86_64' | 'aarch64' = VALID_ARCH.has(rawArch)
+      ? (rawArch as 'x86_64' | 'aarch64')
+      : defaultArch;
+    const rawPkgrel =
+      typeof rec.pkgrel === 'number' && Number.isInteger(rec.pkgrel) && rec.pkgrel >= 1
+        ? rec.pkgrel
+        : 1;
+    const installedSize =
+      typeof rec.installed_size === 'number' &&
+      Number.isFinite(rec.installed_size) &&
+      rec.installed_size >= 0
+        ? Math.floor(rec.installed_size)
+        : 0;
+    const buildDate =
+      typeof rec.build_date === 'number' &&
+      Number.isFinite(rec.build_date) &&
+      rec.build_date > 0
+        ? Math.floor(rec.build_date)
+        : fallbackBuildDate;
+    const packager =
+      typeof rec.packager === 'string' && rec.packager.trim().length > 0
+        ? rec.packager.trim().slice(0, 120)
+        : DEFAULT_PACKAGER;
+    const rawSig =
+      typeof rec.pgp_sig_b64 === 'string' ? rec.pgp_sig_b64.replace(/\s+/g, '') : '';
+    const pgpSigB64 = rawSig && BASE64_RE.test(rawSig) ? rawSig : null;
 
     if (
       typeof rec.format !== 'string' ||
@@ -81,9 +136,17 @@ function validateArtifacts(list: unknown): WebhookArtifactInput[] | null {
     }
     out.push({
       format: rec.format as ArtifactFormat,
+      arch,
       filename: rec.filename.trim(),
+      pkgrel: rawPkgrel,
       size_bytes: Math.floor(rec.size_bytes),
+      installed_size: installedSize,
+      build_date: buildDate,
+      packager,
+      depends: sanitizeStringArray(rec.depends, 128, 96),
+      files: sanitizeStringArray(rec.files, 500, 240),
       sha256: rec.sha256.toLowerCase(),
+      pgp_sig_b64: pgpSigB64,
       vk_doc: vkDoc,
       mirror_url: mirrorUrl,
     });
@@ -134,7 +197,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (payload.status === 'success') {
     const pkg = payload.package;
-    const artifacts = validateArtifacts(payload.artifacts);
+    const incomingArches =
+      Array.isArray(pkg?.arch) && pkg.arch.length > 0
+        ? pkg.arch.filter((a): a is 'x86_64' | 'aarch64' => VALID_ARCH.has(a))
+        : [];
+    const primaryArch: 'x86_64' | 'aarch64' = incomingArches[0] ?? 'x86_64';
+    const nowEpoch = Math.floor(Date.now() / 1000);
+    const artifacts = validateArtifacts(payload.artifacts, primaryArch, nowEpoch);
 
     if (
       !pkg ||
@@ -149,10 +218,35 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return errorResponse(400, 'Invalid package metadata or artifacts for success payload');
     }
 
+    const existingPkg = await env.DB.prepare(
+      `SELECT arch_json, version FROM packages WHERE slug = ? LIMIT 1`
+    )
+      .bind(pkg.slug)
+      .first<{ arch_json: string; version: string }>();
+
+    const mergedArchSet = new Set<'x86_64' | 'aarch64'>(
+      incomingArches.length > 0 ? incomingArches : ['x86_64']
+    );
+    if (existingPkg && existingPkg.version === pkg.version.trim()) {
+      try {
+        const prev = JSON.parse(existingPkg.arch_json) as unknown;
+        if (Array.isArray(prev)) {
+          for (const a of prev) {
+            if (typeof a === 'string' && VALID_ARCH.has(a)) {
+              mergedArchSet.add(a as 'x86_64' | 'aarch64');
+            }
+          }
+        }
+      } catch {
+        // ignore malformed prior arch_json
+      }
+    }
+    const archList = ['x86_64', 'aarch64'].filter((a) =>
+      mergedArchSet.has(a as 'x86_64' | 'aarch64')
+    );
+
     const primaryArtifact =
       artifacts.find((a) => a.format === 'tarball') ?? artifacts[0];
-    const archList =
-      Array.isArray(pkg.arch) && pkg.arch.length > 0 ? pkg.arch : ['x86_64'];
     const iconUrl =
       pkg.icon_url && pkg.icon_url.trim().length > 0
         ? pkg.icon_url.trim()
@@ -226,23 +320,40 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       statements.push(
         env.DB.prepare(
           `INSERT INTO artifacts (
-            package_slug, format, filename, size_bytes, sha256, vk_doc, mirror_url
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(package_slug, format) DO UPDATE SET
+            package_slug, format, arch, filename, pkgrel, size_bytes,
+            installed_size, build_date, packager, depends_json, files_json,
+            sha256, pgp_sig_b64, vk_doc, mirror_url
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(package_slug, format, arch) DO UPDATE SET
             filename = excluded.filename,
+            pkgrel = excluded.pkgrel,
             size_bytes = excluded.size_bytes,
+            installed_size = excluded.installed_size,
+            build_date = excluded.build_date,
+            packager = excluded.packager,
+            depends_json = excluded.depends_json,
+            files_json = excluded.files_json,
             sha256 = excluded.sha256,
+            pgp_sig_b64 = excluded.pgp_sig_b64,
             vk_doc = excluded.vk_doc,
             mirror_url = excluded.mirror_url,
             created_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`
         ).bind(
           pkg.slug,
           art.format,
+          art.arch,
           art.filename,
+          art.pkgrel,
           art.size_bytes,
+          art.installed_size,
+          art.build_date,
+          art.packager,
+          JSON.stringify(art.depends),
+          JSON.stringify(art.files),
           art.sha256,
-          art.vk_doc ?? null,
-          art.mirror_url ?? null
+          art.pgp_sig_b64,
+          art.vk_doc,
+          art.mirror_url
         )
       );
     }

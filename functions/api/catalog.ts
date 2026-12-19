@@ -59,7 +59,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         'FROM packages ORDER BY updated_at DESC, slug ASC'
     ).all<PackageRow>(),
     env.DB.prepare(
-      'SELECT package_slug, format, filename, size_bytes, sha256 FROM artifacts'
+      `SELECT package_slug, format, filename, size_bytes, sha256
+       FROM artifacts
+       ORDER BY CASE WHEN arch = 'x86_64' THEN 1 ELSE 0 END ASC, created_at ASC`
     ).all<ArtifactRow>(),
   ]);
 

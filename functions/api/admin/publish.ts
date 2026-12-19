@@ -146,6 +146,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return errorResponse(400, 'icon_url must start with /icons/ or https://');
   }
 
+  // Auto-increment Arch pkgrel when rebuilding the exact same (slug, version, arch)
+  const existingRel = await env.DB.prepare(
+    `SELECT p.version, a.pkgrel
+     FROM packages p
+     JOIN artifacts a ON a.package_slug = p.slug
+     WHERE p.slug = ? AND a.format = 'arch' AND a.arch = ?
+     LIMIT 1`
+  )
+    .bind(slug, arch)
+    .first<{ version: string; pkgrel: number }>();
+
+  const nextPkgrel =
+    existingRel && existingRel.version === version && existingRel.pkgrel >= 1
+      ? existingRel.pkgrel + 1
+      : 1;
+
   const jobId = crypto.randomUUID();
 
   await env.DB.prepare(
@@ -165,6 +181,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       slug,
       name,
       version,
+      pkgrel: String(nextPkgrel),
       category,
       short_label: shortLabel,
       tagline,

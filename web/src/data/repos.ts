@@ -23,9 +23,9 @@ export const REPO_SETUP_CARDS: readonly RepoSetupCard[] = [
     id: 'pacman',
     title: 'Arch Linux',
     manager: 'pacman',
-    note: 'Репозиторий в подготовке · сейчас доступны .pkg.tar.zst в карточках',
+    note: 'Подписанный GPG-репозиторий · x86_64 и aarch64',
     snippet:
-      'printf "\\n[binariescc]\\nSigLevel = Required DatabaseOptional\\nServer = https://repo.binaries.cc/arch/$arch\\n" | sudo tee -a /etc/pacman.conf && sudo pacman -Sy',
+      "curl -fsSL https://binaries.cc/repo/arch/gpg.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 136B0843878398253D26B1426B90AF238501BB2E && printf '\\n[binariescc]\\nSigLevel = Required DatabaseOptional\\nServer = https://binaries.cc/repo/arch/$arch\\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Sy",
   },
   {
     id: 'dnf',

@@ -6,7 +6,10 @@ interface ArtifactRow {
   mirror_url: string | null;
 }
 
-export const onRequestGet: PagesFunction<Env, 'slug' | 'format'> = async (context) => {
+async function handleDownload(
+  context: EventContext<Env, 'slug' | 'format', Record<string, unknown>>,
+  isHead: boolean
+): Promise<Response> {
   const slug = String(context.params.slug ?? '').trim();
   const format = String(context.params.format ?? '').trim();
 
@@ -14,11 +17,25 @@ export const onRequestGet: PagesFunction<Env, 'slug' | 'format'> = async (contex
     return errorResponse(404, 'Artifact not found');
   }
 
-  const row = await context.env.DB.prepare(
-    'SELECT vk_doc, mirror_url FROM artifacts WHERE package_slug = ? AND format = ? LIMIT 1'
-  )
-    .bind(slug, format)
-    .first<ArtifactRow>();
+  const reqArch = new URL(context.request.url).searchParams.get('arch')?.trim() ?? '';
+  const filterArch = reqArch === 'x86_64' || reqArch === 'aarch64' ? reqArch : null;
+
+  const row = filterArch
+    ? await context.env.DB.prepare(
+        `SELECT vk_doc, mirror_url FROM artifacts
+         WHERE package_slug = ? AND format = ? AND arch = ?
+         LIMIT 1`
+      )
+        .bind(slug, format, filterArch)
+        .first<ArtifactRow>()
+    : await context.env.DB.prepare(
+        `SELECT vk_doc, mirror_url FROM artifacts
+         WHERE package_slug = ? AND format = ?
+         ORDER BY CASE WHEN arch = 'x86_64' THEN 0 ELSE 1 END, created_at DESC
+         LIMIT 1`
+      )
+        .bind(slug, format)
+        .first<ArtifactRow>();
 
   if (!row) {
     return errorResponse(404, 'Artifact not found');
@@ -36,14 +53,16 @@ export const onRequestGet: PagesFunction<Env, 'slug' | 'format'> = async (contex
     return errorResponse(502, 'Unable to resolve artifact download URL');
   }
 
-  context.waitUntil(
-    context.env.DB.prepare(
-      'UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?'
-    )
-      .bind(slug)
-      .run()
-      .catch(() => {})
-  );
+  if (!isHead) {
+    context.waitUntil(
+      context.env.DB.prepare(
+        'UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?'
+      )
+        .bind(slug)
+        .run()
+        .catch(() => {})
+    );
+  }
 
   return new Response(null, {
     status: 302,
@@ -52,4 +71,10 @@ export const onRequestGet: PagesFunction<Env, 'slug' | 'format'> = async (contex
       'Cache-Control': 'no-store',
     },
   });
-};
+}
+
+export const onRequestGet: PagesFunction<Env, 'slug' | 'format'> = (context) =>
+  handleDownload(context, false);
+
+export const onRequestHead: PagesFunction<Env, 'slug' | 'format'> = (context) =>
+  handleDownload(context, true);
