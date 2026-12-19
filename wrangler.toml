@@ -5,5 +5,5 @@ pages_build_output_dir = "web/dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "binariescc-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "390b40e4-34a6-490c-a5fc-22aa850fa2c1"
 migrations_dir = "migrations"
