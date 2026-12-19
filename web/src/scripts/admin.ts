@@ -327,6 +327,9 @@ export function initAdmin(): void {
       if (fieldTagline) fieldTagline.value = pkg.tagline;
       if (fieldDescription) fieldDescription.value = pkg.description;
       if (fieldIconUrl) fieldIconUrl.value = pkg.icon_url;
+      if (fieldBinPath) fieldBinPath.value = '';
+      if (fieldDepsJson) fieldDepsJson.value = '';
+      if (fieldSourceUrl) fieldSourceUrl.value = '';
       setRadioValue('category', pkg.category);
       setRadioValue('arch', pkg.arch[0] || 'x86_64');
       setRadioValue('libc', pkg.libc);
@@ -492,20 +495,34 @@ export function initAdmin(): void {
       return;
     }
     if (img.getAttribute('src') !== url) {
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
       img.src = url;
     }
-    img.classList.remove('hidden');
-    fallback.classList.add('hidden');
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.remove('hidden');
+      fallback.classList.add('hidden');
+    } else {
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+    }
   };
 
-  previewTileIcon?.addEventListener('error', () => {
-    previewTileIcon.classList.add('hidden');
-    previewTileFallback?.classList.remove('hidden');
-  });
-  previewGameIcon?.addEventListener('error', () => {
-    previewGameIcon.classList.add('hidden');
-    previewGameFallback?.classList.remove('hidden');
-  });
+  const bindPreviewIconEvents = (img: HTMLImageElement | null, fallback: HTMLElement | null) => {
+    if (!img) return;
+    img.addEventListener('load', () => {
+      if (img.getAttribute('src') && img.naturalWidth > 0) {
+        img.classList.remove('hidden');
+        fallback?.classList.add('hidden');
+      }
+    });
+    img.addEventListener('error', () => {
+      img.classList.add('hidden');
+      fallback?.classList.remove('hidden');
+    });
+  };
+  bindPreviewIconEvents(previewTileIcon, previewTileFallback);
+  bindPreviewIconEvents(previewGameIcon, previewGameFallback);
 
   function updateCardPreview(): void {
     const category = fieldCategory?.value || 'apps';
@@ -652,6 +669,7 @@ export function initAdmin(): void {
     isUploading = true;
     showFormError(null);
     updateSubmitState();
+    updateCardPreview();
 
     if (uploadFilenameEl) uploadFilenameEl.textContent = file.name;
     if (uploadSizeEl) uploadSizeEl.textContent = formatHumanBytes(file.size);
@@ -703,6 +721,7 @@ export function initAdmin(): void {
         selectedFile = null;
         uploadedFileId = null;
         setUploadView('idle');
+        updateCardPreview();
         feedback.showToast('Загрузка отменена');
         return;
       }

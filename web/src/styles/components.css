@@ -372,7 +372,8 @@
     }
   }
 
-  .pill-radio-option[aria-checked="true"] {
+  .pill-radio-option[aria-checked="true"],
+  .pill-radio-option[aria-pressed="true"] {
     background-color: var(--secondary);
     color: var(--foreground);
   }

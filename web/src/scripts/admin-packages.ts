@@ -110,6 +110,48 @@ function createInlinePillRadio(
   return { el: group, getValue: () => current };
 }
 
+function createInlinePillMultiSelect(
+  options: readonly [string, string][],
+  initialValues: readonly string[],
+  ariaLabel: string,
+  mono = false
+): { el: HTMLDivElement; getValues: () => string[] } {
+  const allowed = new Set(options.map(([val]) => val));
+  const selected = new Set(initialValues.filter((val) => allowed.has(val)));
+  if (selected.size === 0 && options.length > 0) {
+    selected.add(options[0][0]);
+  }
+
+  const group = document.createElement('div');
+  group.className = `pill-radio-group h-9 bg-[var(--surface)] ${mono ? 'mono-num' : ''}`;
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', ariaLabel);
+
+  for (const [val, text] of options) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(selected.has(val)));
+    btn.className = 'pill-radio-option px-2 text-[11.5px]';
+    btn.textContent = text;
+    btn.addEventListener('click', () => {
+      if (selected.has(val)) {
+        if (selected.size <= 1) return;
+        selected.delete(val);
+        btn.setAttribute('aria-pressed', 'false');
+      } else {
+        selected.add(val);
+        btn.setAttribute('aria-pressed', 'true');
+      }
+    });
+    group.append(btn);
+  }
+
+  return {
+    el: group,
+    getValues: () => options.map(([val]) => val).filter((val) => selected.has(val)),
+  };
+}
+
 export function createAdminPackagesController(
   opts: AdminPackagesOptions
 ): AdminPackagesController {
@@ -207,12 +249,12 @@ export function createAdminPackagesController(
       true
     );
 
-    const archRadio = createInlinePillRadio(
+    const archMulti = createInlinePillMultiSelect(
       [
         ['x86_64', 'x86_64'],
         ['aarch64', 'aarch64'],
       ],
-      pkg.arch[0] || 'x86_64',
+      pkg.arch,
       'Архитектура',
       true
     );
@@ -224,7 +266,7 @@ export function createAdminPackagesController(
       createLabeledField('Короткая подпись (RU)', shortLabelIn),
       createLabeledField('Лицензия (SPDX)', licenseIn),
       createLabeledField('Рантайм (libc)', libcRadio.el),
-      createLabeledField('Архитектура', archRadio.el),
+      createLabeledField('Архитектура', archMulti.el),
       createLabeledField('Иконка (icon_url)', iconIn)
     );
 
@@ -290,7 +332,7 @@ export function createAdminPackagesController(
             short_label: shortLabelIn.value.trim(),
             license: licenseIn.value.trim(),
             libc: libcRadio.getValue(),
-            arch: [archRadio.getValue()],
+            arch: archMulti.getValues(),
             icon_url: iconIn.value.trim(),
             clip_square: clipCheck.checked,
             tagline: taglineIn.value.trim(),
