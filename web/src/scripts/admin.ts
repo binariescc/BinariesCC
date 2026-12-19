@@ -140,6 +140,7 @@ export function initAdmin(): void {
   const authTitle = document.getElementById('admin-auth-title');
   const authMessage = document.getElementById('admin-auth-message');
   const googleLoginBtn = document.getElementById('btn-google-login');
+  const githubLoginBtn = document.getElementById('btn-github-login');
   const localSecretForm = document.getElementById('local-secret-form') as HTMLFormElement | null;
   const localSecretInput = document.getElementById('local-secret-input') as HTMLInputElement | null;
   const forbiddenActions = document.getElementById('admin-forbidden-actions');
@@ -173,15 +174,22 @@ export function initAdmin(): void {
     el.classList.toggle('flex', visible);
   };
 
+  const setOAuthButtonsVisible = (visible: boolean) => {
+    for (const btn of [googleLoginBtn, githubLoginBtn]) {
+      btn?.classList.toggle('hidden', !visible);
+      btn?.classList.toggle('inline-flex', visible);
+    }
+  };
+
   const showAuthRequired = (mode: string, message?: string) => {
     if (!authBanner || !authMessage) return;
     setFlexVisible(authBanner, true);
     if (authTitle) authTitle.textContent = 'Вход в панель публикации';
     authMessage.textContent =
-      message || 'Войдите через Google-аккаунт с правами администратора.';
-    googleLoginBtn?.classList.remove('hidden');
-    googleLoginBtn?.classList.add('inline-flex');
-    const allowLocal = mode === 'google-or-local' || mode === 'local-secret';
+      message || 'Войдите через Google или GitHub с правами администратора.';
+    setOAuthButtonsVisible(true);
+    const allowLocal =
+      mode === 'oauth-or-local' || mode === 'google-or-local' || mode === 'local-secret';
     setFlexVisible(localSecretForm, allowLocal);
     setFlexVisible(forbiddenActions, false);
     authPill?.classList.add('hidden');
@@ -195,8 +203,7 @@ export function initAdmin(): void {
     authMessage.textContent = email
       ? `Аккаунт ${email} авторизован с ролью user. Для доступа к публикации нужна роль admin.`
       : message || 'Этот аккаунт не обладает правами администратора.';
-    googleLoginBtn?.classList.add('hidden');
-    googleLoginBtn?.classList.remove('inline-flex');
+    setOAuthButtonsVisible(false);
     setFlexVisible(localSecretForm, false);
     setFlexVisible(forbiddenActions, true);
     authPill?.classList.add('hidden');
@@ -205,15 +212,18 @@ export function initAdmin(): void {
 
   const hideAuthBanner = (mode: string, email?: string) => {
     setFlexVisible(authBanner, false);
+    const isOAuth = mode === 'oauth' || mode === 'google';
     if (authPill) {
-      authPill.textContent =
-        mode === 'google' ? (email ? `${email} · admin` : 'Google · admin') : 'Local Dev';
+      authPill.textContent = isOAuth
+        ? email
+          ? `${email} · admin`
+          : 'Аккаунт · admin'
+        : 'Local Dev';
       authPill.classList.remove('hidden');
     }
     if (topLogoutBtn) {
-      const showLogout = mode === 'google';
-      topLogoutBtn.classList.toggle('hidden', !showLogout);
-      topLogoutBtn.classList.toggle('inline-flex', showLogout);
+      topLogoutBtn.classList.toggle('hidden', !isOAuth);
+      topLogoutBtn.classList.toggle('inline-flex', isOAuth);
     }
   };
 
@@ -293,7 +303,7 @@ export function initAdmin(): void {
     status: 401 | 403,
     data: { auth_mode?: string; email?: string; error?: string }
   ) => {
-    if (status === 401) showAuthRequired(data.auth_mode || 'google', data.error);
+    if (status === 401) showAuthRequired(data.auth_mode || 'oauth', data.error);
     else showForbidden(data.email, data.error);
   };
 
@@ -906,7 +916,7 @@ export function initAdmin(): void {
 
       if (res.status === 401) {
         hasActiveJobs = false;
-        showAuthRequired(data.auth_mode || 'google', data.error);
+        showAuthRequired(data.auth_mode || 'oauth', data.error);
         if (jobsPollLabel) jobsPollLabel.textContent = 'Требуется вход';
         if (jobsListEl) {
           jobsListEl.replaceChildren();
@@ -939,7 +949,7 @@ export function initAdmin(): void {
         return;
       }
 
-      hideAuthBanner(data.auth_mode || 'google', data.auth_email);
+      hideAuthBanner(data.auth_mode || 'oauth', data.auth_email);
       const jobs = Array.isArray(data.jobs) ? data.jobs : [];
       renderJobs(jobs);
 
@@ -1100,8 +1110,8 @@ export function initAdmin(): void {
       };
 
       if (res.status === 401) {
-        showAuthRequired(data.auth_mode || 'google', data.error);
-        showFormError('Войдите через Google, чтобы запускать сборки.');
+        showAuthRequired(data.auth_mode || 'oauth', data.error);
+        showFormError('Войдите через Google или GitHub, чтобы запускать сборки.');
         return;
       }
 

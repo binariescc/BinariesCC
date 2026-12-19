@@ -78,7 +78,7 @@ function createProviderBadge(provider: 'google' | 'github' | 'pending'): HTMLEle
 
   pill.className =
     'inline-flex h-7 items-center gap-1.5 rounded-full bg-[var(--secondary)] px-2.5 text-[11.5px] font-medium text-[var(--muted-foreground)]';
-  pill.title = 'Роль admin применится при первом входе через Google';
+  pill.title = 'Роль admin применится при первом входе через Google или GitHub';
   const clockSvg = document.createElementNS(SVG_NS, 'svg');
   clockSvg.setAttribute('viewBox', '0 0 24 24');
   clockSvg.setAttribute('width', '13');
@@ -208,7 +208,7 @@ export function createAdminUsersController(opts: AdminUsersOptions): AdminUsersC
     }
 
     if (users.length === 0) {
-      renderMessage('Пользователей пока нет — они появятся после первого входа через Google.');
+      renderMessage('Пользователей пока нет — они появятся после первого входа через Google или GitHub.');
       return;
     }
 

@@ -1,10 +1,7 @@
 import {
+  buildOAuthStateCookie,
   generateRandomToken,
-  OAUTH_STATE_COOKIE_NAME,
-  OAUTH_STATE_MAX_AGE_SEC,
   sanitizeNextPath,
-  serializeCookie,
-  shouldUseSecureCookie,
 } from '../../_lib/auth';
 import { errorResponse, type Env } from '../../_lib/env';
 
@@ -28,18 +25,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   googleAuthUrl.searchParams.set('state', state);
   googleAuthUrl.searchParams.set('prompt', 'select_account');
 
-  const nextKey = next === '/admin' ? 'admin' : 'root';
-  const stateCookie = serializeCookie(
-    OAUTH_STATE_COOKIE_NAME,
-    `${state}.${nextKey}`,
-    {
-      maxAge: OAUTH_STATE_MAX_AGE_SEC,
-      path: '/',
-      secure: shouldUseSecureCookie(request),
-      httpOnly: true,
-      sameSite: 'Lax',
-    }
-  );
+  const stateCookie = buildOAuthStateCookie(request, 'google', state, next);
 
   return new Response(null, {
     status: 302,

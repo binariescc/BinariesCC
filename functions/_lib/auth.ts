@@ -2,6 +2,7 @@ import type { Env } from './env';
 
 export type UserRole = 'user' | 'admin';
 export type PreferredDistro = 'apt' | 'pacman' | 'dnf' | 'apk';
+export type OAuthProvider = 'google' | 'github';
 
 export interface SessionUser {
   id: number;
@@ -34,9 +35,12 @@ interface SessionJoinRow {
 }
 
 export const SESSION_COOKIE_NAME = 'bcc_session';
-export const OAUTH_STATE_COOKIE_NAME = 'bcc_oauth_state';
 export const SESSION_MAX_AGE_SEC = 2_592_000; // 30 days
 export const OAUTH_STATE_MAX_AGE_SEC = 600; // 10 minutes
+
+export function getOAuthStateCookieName(provider: OAuthProvider): string {
+  return provider === 'github' ? 'bcc_oauth_github_state' : 'bcc_oauth_google_state';
+}
 
 const VALID_DISTROS = new Set<string>(['apt', 'pacman', 'dnf', 'apk']);
 const textEncoder = new TextEncoder();
@@ -150,6 +154,67 @@ export function clearSessionCookie(request: Request): string {
 }
 
 /**
+ * Provider-isolated OAuth state cookie: uses a dedicated cookie name per provider
+ * AND embeds the provider tag in the cookie payload so state cannot cross providers.
+ */
+export function buildOAuthStateCookie(
+  request: Request,
+  provider: OAuthProvider,
+  state: string,
+  next: '/' | '/admin'
+): string {
+  const nextKey = next === '/admin' ? 'admin' : 'root';
+  return serializeCookie(getOAuthStateCookieName(provider), `${provider}.${state}.${nextKey}`, {
+    maxAge: OAUTH_STATE_MAX_AGE_SEC,
+    path: '/',
+    secure: shouldUseSecureCookie(request),
+    httpOnly: true,
+    sameSite: 'Lax',
+  });
+}
+
+export function readOAuthStateCookie(
+  request: Request,
+  provider: OAuthProvider
+): { state: string; nextPath: '/' | '/admin' } {
+  const cookies = parseCookies(request);
+  const raw = cookies[getOAuthStateCookieName(provider)] ?? '';
+  const parts = raw.split('.');
+  if (parts.length !== 3 || parts[0] !== provider) {
+    return { state: '', nextPath: '/' };
+  }
+  const [, state, nextKey] = parts;
+  return {
+    state: state ?? '',
+    nextPath: sanitizeNextPath(nextKey === 'admin' ? '/admin' : '/'),
+  };
+}
+
+export function clearOAuthStateCookie(request: Request, provider: OAuthProvider): string {
+  return serializeCookie(getOAuthStateCookieName(provider), '', {
+    maxAge: 0,
+    path: '/',
+    secure: shouldUseSecureCookie(request),
+    httpOnly: true,
+    sameSite: 'Lax',
+  });
+}
+
+export function withClearedOAuthState(
+  response: Response,
+  request: Request,
+  provider: OAuthProvider
+): Response {
+  const headers = new Headers(response.headers);
+  headers.append('Set-Cookie', clearOAuthStateCookie(request, provider));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+/**
  * Strict whitelist for post-login redirects to prevent open redirects.
  */
 export function sanitizeNextPath(raw: string | null | undefined): '/' | '/admin' {
@@ -169,6 +234,20 @@ export function isAdminEmail(
   return adminEmailsEnv
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(normalized);
+}
+
+export function isAdminGithubLogin(
+  login: string | null | undefined,
+  adminLoginsEnv: string | undefined
+): boolean {
+  if (!login || !adminLoginsEnv) return false;
+  const normalized = login.trim().replace(/^@+/, '').toLowerCase();
+  if (!normalized) return false;
+  return adminLoginsEnv
+    .split(',')
+    .map((entry) => entry.trim().replace(/^@+/, '').toLowerCase())
     .filter(Boolean)
     .includes(normalized);
 }

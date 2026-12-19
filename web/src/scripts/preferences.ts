@@ -125,7 +125,7 @@ export function createPreferencesController(
       accountDisplayName.textContent = currentUser ? currentUser.display_name : 'Linux desktop';
     }
     if (accountSubtitlePrefix) {
-      accountSubtitlePrefix.textContent = currentUser?.email || (signedIn ? 'Google' : 'x86_64');
+      accountSubtitlePrefix.textContent = currentUser?.email || (signedIn ? 'Аккаунт' : 'x86_64');
     }
 
     if (accountAvatarImg && accountAvatarFallback) {

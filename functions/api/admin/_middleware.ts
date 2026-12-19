@@ -5,14 +5,14 @@ import { jsonResponse, type Env } from '../../_lib/env';
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
 
-  // Primary path: Google OAuth session cookie in D1 with role check
+  // Primary path: OAuth session cookie in D1 (Google or GitHub) with role check
   const user = await getSessionUser(request, env);
   if (user) {
     if (user.role !== 'admin') {
       return jsonResponse(
         {
           error: 'Нет прав администратора (требуется роль admin)',
-          auth_mode: 'google',
+          auth_mode: 'oauth',
           role: user.role,
           email: user.email,
         },
@@ -21,7 +21,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     }
 
     context.data.adminAuth = {
-      mode: 'google',
+      mode: 'oauth',
       email: user.email ?? '',
       userId: user.id,
     };
@@ -39,8 +39,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       }
       return jsonResponse(
         {
-          error: 'Войдите через Google или введите локальный X-Admin-Secret',
-          auth_mode: 'google-or-local',
+          error: 'Войдите через Google или GitHub, либо введите локальный X-Admin-Secret',
+          auth_mode: 'oauth-or-local',
         },
         { status: 401, headers: { 'Cache-Control': 'no-store' } }
       );
@@ -48,7 +48,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   }
 
   return jsonResponse(
-    { error: 'Требуется вход через Google', auth_mode: 'google' },
+    { error: 'Требуется вход через Google или GitHub', auth_mode: 'oauth' },
     { status: 401, headers: { 'Cache-Control': 'no-store' } }
   );
 };

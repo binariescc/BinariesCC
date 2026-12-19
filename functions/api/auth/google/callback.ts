@@ -1,12 +1,10 @@
 import {
   buildSessionCookie,
+  clearOAuthStateCookie,
   createSession,
   isAdminEmail,
-  OAUTH_STATE_COOKIE_NAME,
-  parseCookies,
-  sanitizeNextPath,
-  serializeCookie,
-  shouldUseSecureCookie,
+  readOAuthStateCookie,
+  withClearedOAuthState,
 } from '../../../_lib/auth';
 import { constantTimeEqualStrings } from '../../../_lib/crypto';
 import { errorResponse, type Env } from '../../../_lib/env';
@@ -30,43 +28,19 @@ interface ExistingUserRow {
   role: string;
 }
 
-function clearOAuthStateCookie(request: Request): string {
-  return serializeCookie(OAUTH_STATE_COOKIE_NAME, '', {
-    maxAge: 0,
-    path: '/',
-    secure: shouldUseSecureCookie(request),
-    httpOnly: true,
-    sameSite: 'Lax',
-  });
-}
-
-function withClearedState(response: Response, request: Request): Response {
-  const headers = new Headers(response.headers);
-  headers.append('Set-Cookie', clearOAuthStateCookie(request));
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
-
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
+  const clearState = (res: Response) => withClearedOAuthState(res, request, 'google');
 
   if (!env.DB) {
-    return withClearedState(errorResponse(503, 'Database binding unavailable'), request);
+    return clearState(errorResponse(503, 'Database binding unavailable'));
   }
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
-    return withClearedState(errorResponse(503, 'Google OAuth credentials are not configured'), request);
+    return clearState(errorResponse(503, 'Google OAuth credentials are not configured'));
   }
 
   const reqUrl = new URL(request.url);
-  const cookies = parseCookies(request);
-  const rawStateCookie = cookies[OAUTH_STATE_COOKIE_NAME] ?? '';
-  const sepIdx = rawStateCookie.indexOf('.');
-  const storedState = sepIdx === -1 ? '' : rawStateCookie.slice(0, sepIdx);
-  const storedNextKey = sepIdx === -1 ? 'root' : rawStateCookie.slice(sepIdx + 1);
-  const nextPath = sanitizeNextPath(storedNextKey === 'admin' ? '/admin' : '/');
+  const { state: storedState, nextPath } = readOAuthStateCookie(request, 'google');
 
   // User cancelled consent on Google screen
   if (reqUrl.searchParams.get('error')) {
@@ -74,25 +48,24 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       Location: nextPath,
       'Cache-Control': 'no-store',
     });
-    headers.append('Set-Cookie', clearOAuthStateCookie(request));
+    headers.append('Set-Cookie', clearOAuthStateCookie(request, 'google'));
     return new Response(null, { status: 302, headers });
   }
 
   const code = reqUrl.searchParams.get('code')?.trim() ?? '';
   const state = reqUrl.searchParams.get('state')?.trim() ?? '';
   if (!code || !state) {
-    return withClearedState(errorResponse(400, 'Missing OAuth code or state parameter'), request);
+    return clearState(errorResponse(400, 'Missing OAuth code or state parameter'));
   }
   if (!storedState) {
-    return withClearedState(
-      errorResponse(400, 'OAuth state cookie missing — retry sign-in from the same tab'),
-      request
+    return clearState(
+      errorResponse(400, 'OAuth state cookie missing — retry sign-in from the same tab')
     );
   }
 
   const stateMatches = await constantTimeEqualStrings(storedState, state);
   if (!stateMatches) {
-    return withClearedState(errorResponse(400, 'Invalid OAuth state'), request);
+    return clearState(errorResponse(400, 'Invalid OAuth state'));
   }
 
   const redirectUri = `${reqUrl.origin}/api/auth/google/callback`;
@@ -110,12 +83,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const tokenData = (await tokenRes.json().catch(() => ({}))) as GoogleTokenResponse;
   if (!tokenRes.ok || !tokenData.access_token) {
-    return withClearedState(
+    return clearState(
       errorResponse(
         502,
         `Google token exchange failed: ${tokenData.error_description || tokenData.error || tokenRes.status}`
-      ),
-      request
+      )
     );
   }
 
@@ -124,7 +96,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   });
   const userInfo = (await userInfoRes.json().catch(() => ({}))) as GoogleUserInfo;
   if (!userInfoRes.ok || typeof userInfo.sub !== 'string' || !userInfo.sub.trim()) {
-    return withClearedState(errorResponse(502, 'Unable to read Google profile'), request);
+    return clearState(errorResponse(502, 'Unable to read Google profile'));
   }
 
   const googleSub = userInfo.sub.trim();
@@ -196,7 +168,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         .first<{ id: number }>();
 
       if (!inserted) {
-        return withClearedState(errorResponse(500, 'Failed to create user record'), request);
+        return clearState(errorResponse(500, 'Failed to create user record'));
       }
       userId = inserted.id;
     }
@@ -217,7 +189,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     'Cache-Control': 'no-store',
   });
   headers.append('Set-Cookie', buildSessionCookie(request, session.token));
-  headers.append('Set-Cookie', clearOAuthStateCookie(request));
+  headers.append('Set-Cookie', clearOAuthStateCookie(request, 'google'));
 
   return new Response(null, { status: 302, headers });
 };

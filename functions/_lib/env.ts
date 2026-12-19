@@ -8,9 +8,12 @@ export interface Env {
   WEBHOOK_SECRET?: string;
   CF_DEPLOY_HOOK?: string;
   ADMIN_EMAILS?: string;
+  ADMIN_GITHUB_LOGINS?: string;
   ADMIN_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  GITHUB_OAUTH_CLIENT_ID?: string;
+  GITHUB_OAUTH_CLIENT_SECRET?: string;
   GOOGLE_REFRESH_TOKEN?: string;
   GOOGLE_STAGING_FOLDER_ID?: string;
   GH_PAT?: string;
