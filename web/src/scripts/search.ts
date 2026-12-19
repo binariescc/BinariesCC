@@ -66,7 +66,9 @@ export function createSearchController(opts: SearchOptions): SearchController {
     if (liveMatches.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'px-4 py-5 text-center text-[13px] text-[var(--muted-foreground)]';
-      empty.textContent = `По запросу «${q}» ничего не найдено`;
+      empty.textContent = q
+        ? `По запросу «${q}» ничего не найдено`
+        : 'В каталоге пока нет пакетов';
       resultsList.append(empty);
       return;
     }

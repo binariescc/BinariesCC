@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowRight, Download } from '@lucide/astro';
+import { ArrowLeft, ArrowRight, Download, Terminal } from '@lucide/astro';
 import type { HeroSlide } from '../data/hero-slides';
 import AppIcon from './AppIcon.astro';
 
@@ -55,6 +55,10 @@ const { slides } = Astro.props;
         {slide.visual.type === 'app-icon' ? (
           <div class="hidden shrink-0 sm:block">
             <AppIcon kind={slide.visual.kind} size="xl" />
+          </div>
+        ) : slide.visual.type === 'terminal-badge' ? (
+          <div class="hidden shrink-0 sm:flex sm:size-20 sm:items-center sm:justify-center sm:rounded-[22px] sm:bg-[var(--secondary)]">
+            <Terminal class="size-8 text-[var(--foreground)]" stroke-width={1.6} />
           </div>
         ) : (
           <div class="hidden shrink-0 sm:flex sm:size-20 sm:items-center sm:justify-center sm:rounded-[22px] sm:bg-[var(--secondary)]">

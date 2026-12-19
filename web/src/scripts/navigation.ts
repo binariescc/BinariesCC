@@ -22,6 +22,7 @@ export interface NavigationController {
   submitSearch(query: string): void;
   clearSearch(): void;
   resetHome(): void;
+  markCatalogReady(animate?: boolean): void;
   refreshView(animate?: boolean): void;
   handleResize(): void;
 }
@@ -47,9 +48,13 @@ export function createNavigationController(
   const focusedCount = document.getElementById('focused-count');
   const heroSection = document.getElementById('hero-carousel-section');
   const emptyState = document.getElementById('empty-state');
+  const emptyTitle = document.getElementById('empty-title');
+  const emptySubtitle = document.getElementById('empty-subtitle');
+  const emptyResetBtn = document.getElementById('empty-reset-btn');
 
   let activeSection: RailSection = 'all';
   let submittedQuery = '';
+  let catalogReady = opts.bySlug.size > 0;
 
   const railSpringY = new Spring1D(0, SPRING_SNAPPY);
   const railLoop = createSpringLoop((dt) => {
@@ -170,7 +175,30 @@ export function createNavigationController(
     });
 
     if (focusedCount) focusedCount.textContent = `${totalVisible} шт.`;
-    if (emptyState) emptyState.hidden = totalVisible > 0;
+    if (emptyState) {
+      const showEmpty = catalogReady && totalVisible === 0;
+      emptyState.hidden = !showEmpty;
+      if (showEmpty) {
+        const emptyCatalog = opts.bySlug.size === 0 && !hasQuery && activeSection === 'all';
+        if (emptyTitle) {
+          emptyTitle.textContent = emptyCatalog
+            ? 'Каталог пока пуст'
+            : activeSection === 'saved' && !hasQuery
+              ? 'Нет сохранённых пакетов'
+              : 'Ничего не найдено';
+        }
+        if (emptySubtitle) {
+          emptySubtitle.textContent = emptyCatalog
+            ? 'Здесь появятся пакеты, опубликованные через панель публикации.'
+            : activeSection === 'saved' && !hasQuery
+              ? 'Нажмите «Сохранить» в карточке любого пакета, чтобы быстро находить его здесь.'
+              : 'Попробуйте изменить запрос или вернуться ко всем разделам.';
+        }
+        if (emptyResetBtn) {
+          emptyResetBtn.hidden = emptyCatalog;
+        }
+      }
+    }
     if (animate) triggerCascade();
   };
 
@@ -240,8 +268,12 @@ export function createNavigationController(
       renderView(false);
     },
     resetHome,
+    markCatalogReady: (animate = true) => {
+      catalogReady = true;
+      renderView(animate);
+    },
     refreshView: (animate = false) => {
-      if (activeSection === 'saved') renderView(animate);
+      renderView(animate);
     },
     handleResize: () => updateRailPill(true),
   };

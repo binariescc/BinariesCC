@@ -59,6 +59,7 @@ const catalog = groupCatalogEntries(await getCollection('items'));
 
         <section
           data-catalog-section="apps"
+          hidden={catalog.apps.length === 0}
           aria-labelledby="sec-apps-heading"
           class="flex flex-col gap-4"
         >
@@ -86,6 +87,7 @@ const catalog = groupCatalogEntries(await getCollection('items'));
 
         <section
           data-catalog-section="games"
+          hidden={catalog.games.length === 0}
           aria-labelledby="sec-games-heading"
           class="flex flex-col gap-4"
         >
@@ -113,6 +115,7 @@ const catalog = groupCatalogEntries(await getCollection('items'));
 
         <section
           data-catalog-section="devcli"
+          hidden={catalog.devCli.length === 0}
           aria-labelledby="sec-devcli-heading"
           class="flex flex-col gap-4"
         >
@@ -153,12 +156,15 @@ const catalog = groupCatalogEntries(await getCollection('items'));
         <div
           id="empty-state"
           hidden
-          class="surface-tile flex flex-col items-center justify-center gap-3 px-6 py-14 text-center"
+          class="surface-panel flex flex-col items-center justify-center gap-2.5 px-6 py-14 text-center"
         >
-          <p class="text-[15px] font-medium text-[var(--foreground)]">
-            Ничего не найдено
+          <p id="empty-title" class="text-[15px] font-medium text-[var(--foreground)]">
+            Каталог пока пуст
           </p>
-          <button id="empty-reset-btn" type="button" class="pill-btn-primary h-9 px-5">
+          <p id="empty-subtitle" class="max-w-[38ch] text-[13px] text-[var(--muted-foreground)]">
+            Здесь появятся пакеты, опубликованные через панель публикации.
+          </p>
+          <button id="empty-reset-btn" type="button" hidden class="pill-btn-primary mt-1.5 h-9 px-5">
             Показать всё
           </button>
         </div>

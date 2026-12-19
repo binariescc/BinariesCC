@@ -5,6 +5,7 @@ export interface CatalogSyncOptions {
   readonly bySlug: Map<string, CatalogItem>;
   readonly validSlugs: Set<string>;
   readonly onOpenItem: (slug: string, sourceEl: HTMLElement | null) => void;
+  readonly onCatalogSynced: () => void;
 }
 
 function sectionForCategory(category: CatalogItem['category']): 'apps' | 'games' | 'devcli' {
@@ -143,7 +144,7 @@ export async function syncLiveCatalog(opts: CatalogSyncOptions): Promise<void> {
     if (!res.ok) return;
 
     const payload = (await res.json()) as { items?: CatalogItem[] };
-    if (!Array.isArray(payload.items) || payload.items.length === 0) return;
+    if (!Array.isArray(payload.items)) return;
 
     for (const liveItem of payload.items) {
       if (!liveItem?.slug) continue;
@@ -158,7 +159,7 @@ export async function syncLiveCatalog(opts: CatalogSyncOptions): Promise<void> {
         continue;
       }
 
-      opts.items.unshift(liveItem);
+      opts.items.push(liveItem);
       const secKey = sectionForCategory(liveItem.category);
       const grid = document.querySelector<HTMLElement>(
         `[data-catalog-section="${secKey}"] .grid`
@@ -168,10 +169,12 @@ export async function syncLiveCatalog(opts: CatalogSyncOptions): Promise<void> {
           secKey === 'games'
             ? buildGameRowCard(liveItem, opts.onOpenItem)
             : buildAppTileCard(liveItem, opts.onOpenItem);
-        grid.prepend(card);
+        grid.append(card);
       }
     }
   } catch {
-    // Static fallback remains active when /api/catalog is unavailable (e.g. local astro preview)
+    // Graceful fallback when /api/catalog is unavailable (e.g. static astro preview)
+  } finally {
+    opts.onCatalogSynced();
   }
 }

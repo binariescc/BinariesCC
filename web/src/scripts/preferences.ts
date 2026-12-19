@@ -15,6 +15,7 @@ export interface PreferencesController {
   getPackageManager(): PackageManager;
   isSaved(slug: string): boolean;
   toggleSaved(slug: string): boolean;
+  pruneSavedSlugs(): void;
   isAccountOpen(): boolean;
   setAccountOpen(open: boolean): void;
 }
@@ -32,7 +33,6 @@ interface AuthUser {
 const THEME_STORAGE_KEY = 'binariescc-theme';
 const DISTRO_STORAGE_KEY = 'binariescc-distro';
 const SAVED_STORAGE_KEY = 'binariescc-saved';
-const DEFAULT_SAVED = ['ghostty', 'veloren'] as const;
 
 function isPackageManager(value: string | null | undefined): value is PackageManager {
   return Boolean(value && (PACKAGE_MANAGERS as readonly string[]).includes(value));
@@ -46,20 +46,19 @@ function readStoredDistro(): PackageManager {
   return 'pacman';
 }
 
-function readStoredSaved(validSlugs: ReadonlySet<string>): Set<string> {
+function readStoredSaved(): Set<string> {
   try {
     const raw = localStorage.getItem(SAVED_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const filtered = parsed.filter(
-          (item): item is string => typeof item === 'string' && validSlugs.has(item)
+        return new Set(
+          parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
         );
-        return new Set(filtered);
       }
     }
   } catch {}
-  return new Set(DEFAULT_SAVED.filter((slug) => validSlugs.has(slug)));
+  return new Set();
 }
 
 /**
@@ -72,7 +71,7 @@ export function createPreferencesController(
   let activeDistro: PackageManager = readStoredDistro();
   let accountOpen = false;
   let currentUser: AuthUser | null = null;
-  const savedSlugs = readStoredSaved(opts.validSlugs);
+  const savedSlugs = readStoredSaved();
 
   const themeBtn = document.getElementById('btn-catalog-theme') as HTMLButtonElement | null;
   const accountBtn = document.getElementById('btn-account') as HTMLButtonElement | null;
@@ -260,6 +259,22 @@ export function createPreferencesController(
     }
   });
 
+  const pruneSavedSlugs = () => {
+    let changed = false;
+    for (const slug of [...savedSlugs]) {
+      if (!opts.validSlugs.has(slug)) {
+        savedSlugs.delete(slug);
+        changed = true;
+      }
+    }
+    if (changed) {
+      try {
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify([...savedSlugs]));
+      } catch {}
+    }
+    syncSavedBadge();
+  };
+
   const hydrateAuthSession = async () => {
     try {
       const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
@@ -278,7 +293,11 @@ export function createPreferencesController(
       if (Array.isArray(data.user.saved_slugs)) {
         savedSlugs.clear();
         for (const slug of data.user.saved_slugs) {
-          if (opts.validSlugs.has(slug)) savedSlugs.add(slug);
+          if (typeof slug === 'string' && slug.length > 0) {
+            if (opts.validSlugs.size === 0 || opts.validSlugs.has(slug)) {
+              savedSlugs.add(slug);
+            }
+          }
         }
         try {
           localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify([...savedSlugs]));
@@ -302,6 +321,7 @@ export function createPreferencesController(
     getPackageManager: () => activeDistro,
     isSaved: (slug) => savedSlugs.has(slug),
     toggleSaved,
+    pruneSavedSlugs,
     isAccountOpen: () => accountOpen,
     setAccountOpen,
   };
