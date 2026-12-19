@@ -86,6 +86,8 @@ export function createModalController(opts: ModalOptions): ModalController {
   let activeSourceEl: HTMLElement | null = null;
   let activeTab: InstallTab = opts.preferences.getPackageManager();
   let morphClosing = false;
+  let closeStartDist = 0;
+  let closeStartScale = 0;
 
   const morphTx = new Spring1D(0, SPRING_PLAYFUL);
   const morphTy = new Spring1D(0, SPRING_PLAYFUL);
@@ -95,6 +97,20 @@ export function createModalController(opts: ModalOptions): ModalController {
   const tabSpringX = new Spring1D(0, SPRING_SNAPPY);
   const tabSpringW = new Spring1D(58, SPRING_SNAPPY);
   const cmdReelSpring = new Spring1D(0, CMD_REEL_SPRING);
+
+  const finishCloseMorph = () => {
+    morphClosing = false;
+    if (scrim && !activeSlug) {
+      scrim.dataset.open = 'false';
+    }
+    if (sheet) {
+      sheet.style.opacity = '';
+      sheet.style.transform = '';
+    }
+    if (inner) {
+      inner.style.opacity = '';
+    }
+  };
 
   const morphLoop = createSpringLoop((dt) => {
     if (!sheet) return true;
@@ -110,7 +126,32 @@ export function createModalController(opts: ModalOptions): ModalController {
       morphSx.isSettled(0.002, 0.01) &&
       morphSy.isSettled(0.002, 0.01);
 
-    if (settled && !morphClosing) sheet.style.transform = 'none';
+    if (morphClosing) {
+      const remDist = Math.hypot(morphTx.target - x, morphTy.target - y);
+      const remScale = Math.hypot(morphSx.target - sx, morphSy.target - sy);
+      const distProgress =
+        closeStartDist > 1 ? 1 - Math.min(remDist / closeStartDist, 1) : 1;
+      const scaleProgress =
+        closeStartScale > 0.005 ? 1 - Math.min(remScale / closeStartScale, 1) : 1;
+      const progress =
+        closeStartDist > 1 ? Math.min(distProgress, scaleProgress) : scaleProgress;
+
+      // Keep the flying sheet solid through the first half of the flight, then blend into the card
+      const sheetOpacity =
+        progress < 0.52 ? 1 : Math.max(0, 1 - (progress - 0.52) / 0.42);
+      sheet.style.opacity = sheetOpacity.toFixed(3);
+
+      if (settled || sheetOpacity <= 0.01) {
+        finishCloseMorph();
+        return true;
+      }
+      return false;
+    }
+
+    if (settled) {
+      sheet.style.transform = 'none';
+      sheet.style.opacity = '';
+    }
     return settled;
   });
 
@@ -267,12 +308,13 @@ export function createModalController(opts: ModalOptions): ModalController {
     morphTy.snap(delta.dy);
     morphSx.snap(delta.sx);
     morphSy.snap(delta.sy);
+    sheet.style.opacity = '1';
     sheet.style.transform = `translate3d(${delta.dx}px, ${delta.dy}px, 0) scale(${delta.sx}, ${delta.sy})`;
 
     if (inner) {
       inner.style.opacity = '0.25';
       requestAnimationFrame(() => {
-        inner.style.opacity = '1';
+        if (!morphClosing) inner.style.opacity = '1';
       });
     }
 
@@ -292,15 +334,25 @@ export function createModalController(opts: ModalOptions): ModalController {
     activeSlug = null;
     activeSourceEl = null;
 
-    scrim.dataset.open = 'false';
     scrim.setAttribute('aria-hidden', 'true');
     delete document.documentElement.dataset.modalOpen;
     sourceEl?.focus({ preventScroll: true });
-    if (opts.reducedMotion) return;
 
-    morphClosing = true;
+    if (opts.reducedMotion) {
+      morphLoop.stop();
+      finishCloseMorph();
+      return;
+    }
+
     const delta = computeOriginDelta(sourceEl);
-    if (inner) inner.style.opacity = '0';
+    closeStartDist = Math.hypot(delta.dx - morphTx.value, delta.dy - morphTy.value);
+    closeStartScale = Math.hypot(delta.sx - morphSx.value, delta.sy - morphSy.value);
+
+    // Keep scrim container opaque while its backdrop clears so the flying sheet stays visible
+    morphClosing = true;
+    scrim.dataset.open = 'closing';
+    sheet.style.opacity = '1';
+    if (inner) inner.style.opacity = '0.2';
 
     morphTx.setTarget(delta.dx, MORPH_CLOSE_SPRING);
     morphTy.setTarget(delta.dy, MORPH_CLOSE_SPRING);

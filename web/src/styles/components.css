@@ -194,31 +194,46 @@
   }
 
   /* Solid dimmed backdrops, dropdown, origin-aware popover, dialog & toast */
-  .search-backdrop,
-  .detail-scrim {
-    background-color: var(--scrim);
-  }
-
   .search-backdrop {
+    background-color: var(--scrim);
     transition: opacity 170ms ease;
   }
 
   .detail-scrim {
     overscroll-behavior: contain;
     touch-action: none;
-    transition: opacity 200ms ease;
+    background-color: transparent;
+    transition:
+      background-color 210ms var(--ease-out),
+      opacity 180ms ease;
   }
 
-  .search-backdrop[data-open="false"],
-  .detail-scrim[data-open="false"] {
+  .search-backdrop[data-open="false"] {
     pointer-events: none;
     opacity: 0;
   }
 
-  .search-backdrop[data-open="true"],
+  .search-backdrop[data-open="true"] {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  .detail-scrim[data-open="false"] {
+    pointer-events: none;
+    opacity: 0;
+    background-color: transparent;
+  }
+
   .detail-scrim[data-open="true"] {
     pointer-events: auto;
     opacity: 1;
+    background-color: var(--scrim);
+  }
+
+  .detail-scrim[data-open="closing"] {
+    pointer-events: none;
+    opacity: 1;
+    background-color: transparent;
   }
 
   .search-dropdown {
