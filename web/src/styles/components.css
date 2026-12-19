@@ -423,7 +423,9 @@
     color: #34c759;
   }
 
-  .status-err-text {
+  .status-err-text,
+  .pill-btn-ghost.status-err-text,
+  .pill-btn-soft.status-err-text {
     color: #ff453a;
   }
 
@@ -431,8 +433,22 @@
     color: #1f8b3d;
   }
 
-  [data-theme="light"] .status-err-text {
+  [data-theme="light"] .status-err-text,
+  [data-theme="light"] .pill-btn-ghost.status-err-text,
+  [data-theme="light"] .pill-btn-soft.status-err-text {
     color: #d70015;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pill-btn-ghost.status-err-text:hover,
+    .pill-btn-soft.status-err-text:hover {
+      color: #ff453a;
+    }
+
+    [data-theme="light"] .pill-btn-ghost.status-err-text:hover,
+    [data-theme="light"] .pill-btn-soft.status-err-text:hover {
+      color: #d70015;
+    }
   }
 
   .job-status-pill {

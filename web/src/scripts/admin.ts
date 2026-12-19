@@ -1,10 +1,11 @@
+import { createAdminPackagesController, type AdminPackageItem } from './admin-packages';
 import { createAdminUsersController } from './admin-users';
 import { createFeedbackController } from './clipboard';
 import { uploadFileToGoogleDrive } from './gdrive-upload';
 import { createSpringLoop, Spring1D, SPRING_SNAPPY } from './spring';
 
 type SourceMode = 'gdrive' | 'url';
-type AdminView = 'publish' | 'users';
+type AdminView = 'publish' | 'packages' | 'users';
 type JobStatus = 'queued' | 'running' | 'success' | 'failed';
 
 interface BuildJob {
@@ -223,6 +224,7 @@ export function initAdmin(): void {
     setLocalSecret('');
     feedback.showToast('Вы вышли из аккаунта');
     void fetchJobs(false);
+    void packagesCtrl.load(true);
     void usersCtrl.load(true);
   };
 
@@ -233,13 +235,14 @@ export function initAdmin(): void {
     void handleLogout();
   });
 
-  // Top admin view switcher (Публикация | Пользователи) with Spring1D pill
+  // Top admin view switcher (Публикация | Пакеты | Пользователи) with Spring1D pill
   const adminTabsList = document.getElementById('admin-section-tabs');
   const adminTabPill = document.getElementById('admin-section-pill');
   const adminTabButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-admin-view]')
   );
   const publishViewEl = document.getElementById('admin-view-publish');
+  const packagesViewEl = document.getElementById('admin-view-packages');
   const usersViewEl = document.getElementById('admin-view-users');
 
   let activeAdminView: AdminView = 'publish';
@@ -281,12 +284,46 @@ export function initAdmin(): void {
     viewPillLoop.start();
   };
 
+  const snapCurrentAdminPill = () => {
+    const current = adminTabButtons.find((b) => b.dataset.adminView === activeAdminView);
+    if (current) moveAdminViewPillTo(current, true);
+  };
+
+  const handleSubUnauthorized = (
+    status: 401 | 403,
+    data: { auth_mode?: string; email?: string; error?: string }
+  ) => {
+    if (status === 401) showAuthRequired(data.auth_mode || 'google', data.error);
+    else showForbidden(data.email, data.error);
+  };
+
   const usersCtrl = createAdminUsersController({
     getAuthHeaders,
     feedback,
-    onUnauthorized: (status, data) => {
-      if (status === 401) showAuthRequired(data.auth_mode || 'google', data.error);
-      else showForbidden(data.email, data.error);
+    onUnauthorized: handleSubUnauthorized,
+  });
+
+  const packagesCtrl = createAdminPackagesController({
+    getAuthHeaders,
+    feedback,
+    onCountChange: snapCurrentAdminPill,
+    onUnauthorized: handleSubUnauthorized,
+    onLoadIntoPublish: (pkg: AdminPackageItem) => {
+      if (fieldSlug) fieldSlug.value = pkg.slug;
+      if (fieldName) fieldName.value = pkg.name;
+      if (fieldVersion) fieldVersion.value = pkg.version;
+      if (fieldShortLabel) fieldShortLabel.value = pkg.short_label;
+      if (fieldLicense) fieldLicense.value = pkg.license;
+      if (fieldTagline) fieldTagline.value = pkg.tagline;
+      if (fieldDescription) fieldDescription.value = pkg.description;
+      if (fieldIconUrl) fieldIconUrl.value = pkg.icon_url;
+      setRadioValue('category', pkg.category);
+      setRadioValue('arch', pkg.arch[0] || 'x86_64');
+      setRadioValue('libc', pkg.libc);
+      updateCardPreview();
+      setAdminView('publish', false);
+      feedback.showToast(`Метаданные ${pkg.slug} загружены в форму`);
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     },
   });
 
@@ -302,8 +339,11 @@ export function initAdmin(): void {
       publishViewEl.classList.toggle('hidden', view !== 'publish');
       publishViewEl.classList.toggle('grid', view === 'publish');
     }
+    setFlexVisible(packagesViewEl, view === 'packages');
     setFlexVisible(usersViewEl, view === 'users');
-    if (view === 'users') {
+    if (view === 'packages') {
+      void packagesCtrl.load(false);
+    } else if (view === 'users') {
       void usersCtrl.load(false);
     } else {
       const currentSource = tabButtons.find((b) => b.dataset.sourceTab === activeMode);
@@ -313,7 +353,9 @@ export function initAdmin(): void {
 
   adminTabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const next: AdminView = btn.dataset.adminView === 'users' ? 'users' : 'publish';
+      const raw = btn.dataset.adminView;
+      const next: AdminView =
+        raw === 'packages' ? 'packages' : raw === 'users' ? 'users' : 'publish';
       if (next !== activeAdminView) setAdminView(next, false);
     });
   });
@@ -410,6 +452,77 @@ export function initAdmin(): void {
     libc: fieldLibc,
   };
 
+  // Live Card Preview elements & updater
+  const previewModePill = document.getElementById('preview-mode-pill');
+  const previewTileWrap = document.getElementById('preview-tile-wrap');
+  const previewGameWrap = document.getElementById('preview-game-wrap');
+  const previewTileIcon = document.getElementById('preview-tile-icon') as HTMLImageElement | null;
+  const previewTileFallback = document.getElementById('preview-tile-fallback');
+  const previewTileName = document.getElementById('preview-tile-name');
+  const previewTileVersion = document.getElementById('preview-tile-version');
+  const previewTileLabel = document.getElementById('preview-tile-label');
+  const previewGameIcon = document.getElementById('preview-game-icon') as HTMLImageElement | null;
+  const previewGameFallback = document.getElementById('preview-game-fallback');
+  const previewGameName = document.getElementById('preview-game-name');
+  const previewGameVersion = document.getElementById('preview-game-version');
+  const previewGameLabel = document.getElementById('preview-game-label');
+  const previewGameMeta = document.getElementById('preview-game-meta');
+
+  const syncPreviewIcon = (
+    img: HTMLImageElement | null,
+    fallback: HTMLElement | null,
+    url: string
+  ) => {
+    if (!img || !fallback) return;
+    const valid = url.startsWith('/icons/') || url.startsWith('https://');
+    if (!valid) {
+      img.removeAttribute('src');
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+      return;
+    }
+    if (img.getAttribute('src') !== url) {
+      img.src = url;
+    }
+    img.classList.remove('hidden');
+    fallback.classList.add('hidden');
+  };
+
+  previewTileIcon?.addEventListener('error', () => {
+    previewTileIcon.classList.add('hidden');
+    previewTileFallback?.classList.remove('hidden');
+  });
+  previewGameIcon?.addEventListener('error', () => {
+    previewGameIcon.classList.add('hidden');
+    previewGameFallback?.classList.remove('hidden');
+  });
+
+  function updateCardPreview(): void {
+    const category = fieldCategory?.value || 'apps';
+    const isGame = category === 'games';
+    const name = fieldName?.value.trim() || (isGame ? 'Veloren' : 'Ghostty');
+    const version = fieldVersion?.value.trim() || (isGame ? '0.17.0' : '1.1.3');
+    const shortLabel = fieldShortLabel?.value.trim() || (isGame ? 'Voxel RPG' : 'GPU-терминал');
+    const arch = fieldArch?.value || 'x86_64';
+    const iconUrl = fieldIconUrl?.value.trim() || '';
+    const sizeText = selectedFile ? formatHumanBytes(selectedFile.size) : '—';
+
+    if (previewModePill) previewModePill.textContent = isGame ? 'game row' : 'tile';
+    previewTileWrap?.classList.toggle('hidden', isGame);
+    previewGameWrap?.classList.toggle('hidden', !isGame);
+
+    if (previewTileName) previewTileName.textContent = name;
+    if (previewTileVersion) previewTileVersion.textContent = version;
+    if (previewTileLabel) previewTileLabel.textContent = shortLabel;
+    syncPreviewIcon(previewTileIcon, previewTileFallback, iconUrl);
+
+    if (previewGameName) previewGameName.textContent = name;
+    if (previewGameVersion) previewGameVersion.textContent = version;
+    if (previewGameLabel) previewGameLabel.textContent = shortLabel;
+    if (previewGameMeta) previewGameMeta.textContent = `${sizeText} · ${arch}`;
+    syncPreviewIcon(previewGameIcon, previewGameFallback, iconUrl);
+  }
+
   const setRadioValue = (groupName: string, value: string) => {
     const hiddenInput = radioTargets[groupName];
     if (hiddenInput) hiddenInput.value = value;
@@ -417,6 +530,7 @@ export function initAdmin(): void {
     group?.querySelectorAll<HTMLButtonElement>('[role="radio"]').forEach((btn) => {
       btn.setAttribute('aria-checked', String(btn.dataset.value === value));
     });
+    updateCardPreview();
   };
 
   document.querySelectorAll<HTMLElement>('[data-radio-group]').forEach((group) => {
@@ -433,6 +547,9 @@ export function initAdmin(): void {
   const fieldBinPath = document.getElementById('field-bin-path') as HTMLInputElement | null;
   const fieldDepsJson = document.getElementById('field-deps-json') as HTMLInputElement | null;
   const fieldIconUrl = document.getElementById('field-icon-url') as HTMLInputElement | null;
+  [fieldName, fieldVersion, fieldShortLabel, fieldIconUrl].forEach((input) => {
+    input?.addEventListener('input', updateCardPreview);
+  });
   const formError = document.getElementById('form-error');
   const publishBtn = document.getElementById('btn-publish') as HTMLButtonElement | null;
   const publishLabelEl = document.getElementById('btn-publish-label');
@@ -512,6 +629,7 @@ export function initAdmin(): void {
     if (inferred.libc) {
       setRadioValue('libc', inferred.libc);
     }
+    updateCardPreview();
   };
 
   const startDriveUpload = async (file: File) => {
@@ -648,6 +766,7 @@ export function initAdmin(): void {
     isUploading = false;
     setUploadView('idle');
     updateSubmitState();
+    updateCardPreview();
   };
 
   resetUploadBtn?.addEventListener('click', (e) => {
@@ -843,6 +962,7 @@ export function initAdmin(): void {
     setLocalSecret(val);
     if (localSecretInput) localSecretInput.value = '';
     void fetchJobs(false);
+    void packagesCtrl.load(true);
     void usersCtrl.load(true);
   });
 
@@ -1019,6 +1139,7 @@ export function initAdmin(): void {
     setRadioValue('libc', 'glibc');
     resetUpload();
     showFormError(null);
+    updateCardPreview();
   });
 
   // Initial state
@@ -1028,6 +1149,8 @@ export function initAdmin(): void {
   });
   setSourceMode('gdrive', true);
   setAdminView('publish', true);
+  updateCardPreview();
   void fetchJobs(false);
+  void packagesCtrl.load(true);
   void usersCtrl.load(true);
 }

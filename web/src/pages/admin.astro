@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Moon,
+  Package,
   RefreshCw,
   Rocket,
   Sun,
@@ -51,6 +52,17 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
             class="pill-btn-ghost relative z-10 h-7 bg-transparent px-3.5 text-[12.5px]"
           >
             Публикация
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-admin-view="packages"
+            data-active="false"
+            class="pill-btn-ghost relative z-10 h-7 bg-transparent px-3.5 text-[12.5px]"
+          >
+            <span>Пакеты</span>
+            <span id="admin-tab-packages-count" class="mono-num text-[11px] text-[var(--muted-foreground)]">0</span>
           </button>
           <button
             type="button"
@@ -589,37 +601,188 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
         </form>
       </section>
 
-      <!-- Right: Live Build Jobs Panel -->
-      <aside class="surface-panel flex flex-col gap-4 p-5 sm:p-6 lg:sticky lg:top-6">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-[16px] font-semibold tracking-[-0.015em] text-[var(--foreground)]">
-              Последние сборки
+      <!-- Right column: Live Card Preview + Build Jobs -->
+      <div class="flex flex-col gap-5 lg:sticky lg:top-6">
+        <!-- Live Card Preview -->
+        <section class="surface-panel flex flex-col gap-3.5 p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-[15px] font-semibold tracking-[-0.015em] text-[var(--foreground)]">
+              Предпросмотр карточки
             </h2>
-            <span id="jobs-count-pill" class="pill-badge mono-num">0</span>
+            <span id="preview-mode-pill" class="pill-badge mono-num">tile</span>
           </div>
+
+          <!-- App / Dev / CLI tile preview -->
+          <div id="preview-tile-wrap" class="mx-auto w-full max-w-[220px]">
+            <div class="surface-tile flex flex-col items-center px-4 pt-6 pb-5 text-center">
+              <div class="relative flex size-16 shrink-0 items-center justify-center">
+                <div
+                  id="preview-tile-fallback"
+                  class="flex size-16 items-center justify-center rounded-[18px] bg-[var(--secondary)] text-[var(--muted-foreground)]"
+                >
+                  <Package class="size-7" stroke-width={1.6} />
+                </div>
+                <img
+                  id="preview-tile-icon"
+                  alt=""
+                  class="hidden size-full object-contain select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
+                />
+              </div>
+              <div
+                id="preview-tile-name"
+                class="mt-3.5 max-w-full truncate text-[14.5px] font-medium tracking-[-0.01em] text-[var(--foreground)]"
+              >
+                Ghostty
+              </div>
+              <div
+                id="preview-tile-version"
+                class="mono-num mt-0.5 text-[12px] text-[var(--muted-foreground)]"
+              >
+                1.1.3
+              </div>
+              <div
+                id="preview-tile-label"
+                class="mt-1 max-w-full truncate text-[12px] text-[var(--subtle-foreground)]"
+              >
+                GPU-терминал
+              </div>
+            </div>
+          </div>
+
+          <!-- Game row preview -->
+          <div id="preview-game-wrap" class="hidden">
+            <div class="surface-tile flex items-center justify-between gap-3.5 p-4">
+              <div class="flex min-w-0 items-center gap-3.5">
+                <div class="relative flex size-14 shrink-0 items-center justify-center">
+                  <div
+                    id="preview-game-fallback"
+                    class="flex size-14 items-center justify-center rounded-[16px] bg-[var(--secondary)] text-[var(--muted-foreground)]"
+                  >
+                    <Package class="size-6" stroke-width={1.6} />
+                  </div>
+                  <img
+                    id="preview-game-icon"
+                    alt=""
+                    class="hidden size-full object-contain select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
+                  />
+                </div>
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <div class="flex items-baseline gap-2">
+                    <span
+                      id="preview-game-name"
+                      class="truncate text-[14.5px] font-medium tracking-[-0.01em] text-[var(--foreground)]"
+                    >
+                      Veloren
+                    </span>
+                    <span
+                      id="preview-game-version"
+                      class="mono-num shrink-0 text-[11.5px] text-[var(--muted-foreground)]"
+                    >
+                      0.17.0
+                    </span>
+                  </div>
+                  <div
+                    id="preview-game-label"
+                    class="truncate text-[12.5px] text-[var(--muted-foreground)]"
+                  >
+                    Voxel RPG
+                  </div>
+                  <div
+                    id="preview-game-meta"
+                    class="mono-num text-[11px] text-[var(--subtle-foreground)]"
+                  >
+                    — · x86_64
+                  </div>
+                </div>
+              </div>
+              <span class="pill-btn-soft h-8 shrink-0 px-3.5 text-[12px]">Открыть</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Build Jobs Panel -->
+        <aside class="surface-panel flex flex-col gap-4 p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-[16px] font-semibold tracking-[-0.015em] text-[var(--foreground)]">
+                Последние сборки
+              </h2>
+              <span id="jobs-count-pill" class="pill-badge mono-num">0</span>
+            </div>
+            <button
+              id="btn-refresh-jobs"
+              type="button"
+              class="pill-btn-soft size-8"
+              aria-label="Обновить список сборок"
+            >
+              <RefreshCw class="size-3.5" stroke-width={1.9} />
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-[12px] text-[var(--subtle-foreground)]">
+            <span>D1 · build_jobs</span>
+            <span id="jobs-poll-label">Загрузка…</span>
+          </div>
+
+          <div id="jobs-list" class="flex flex-col gap-2.5">
+            <div class="rounded-[16px] bg-[var(--code-bg)] px-4 py-6 text-center text-[13px] text-[var(--muted-foreground)]">
+              Загрузка статуса сборок…
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Packages Management View -->
+    <section
+      id="admin-view-packages"
+      role="tabpanel"
+      class="page-sheet surface-panel hidden flex-col gap-5 p-5 sm:p-7"
+    >
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-[21px] font-semibold tracking-[-0.02em] text-[var(--foreground)]">
+              Пакеты в каталоге
+            </h1>
+            <span id="packages-count-pill" class="pill-badge mono-num">0</span>
+          </div>
+          <p id="packages-stats-label" class="mt-0.5 text-[13px] text-[var(--muted-foreground)]">
+            D1 · packages
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input
+            id="packages-filter"
+            type="text"
+            placeholder="Фильтр по названию или slug"
+            aria-label="Фильтр пакетов"
+            class="field-input h-9 w-56 px-3.5 text-[13px]"
+          />
           <button
-            id="btn-refresh-jobs"
+            id="btn-refresh-packages"
             type="button"
-            class="pill-btn-soft size-8"
-            aria-label="Обновить список сборок"
+            class="pill-btn-soft size-9 shrink-0"
+            aria-label="Обновить список пакетов"
           >
             <RefreshCw class="size-3.5" stroke-width={1.9} />
           </button>
         </div>
+      </div>
 
-        <div class="flex items-center justify-between text-[12px] text-[var(--subtle-foreground)]">
-          <span>D1 · build_jobs</span>
-          <span id="jobs-poll-label">Загрузка…</span>
-        </div>
+      <p
+        id="packages-error"
+        role="alert"
+        class="status-err-text hidden rounded-[14px] bg-[var(--code-bg)] px-3.5 py-2.5 text-[13px] shadow-[inset_0_0_0_1px_var(--hairline)]"
+      ></p>
 
-        <div id="jobs-list" class="flex flex-col gap-2.5">
-          <div class="rounded-[16px] bg-[var(--code-bg)] px-4 py-6 text-center text-[13px] text-[var(--muted-foreground)]">
-            Загрузка статуса сборок…
-          </div>
+      <div id="packages-list" class="flex flex-col gap-2.5">
+        <div class="rounded-[16px] bg-[var(--code-bg)] px-4 py-8 text-center text-[13px] text-[var(--muted-foreground)]">
+          Загрузка пакетов…
         </div>
-      </aside>
-    </div>
+      </div>
+    </section>
 
     <!-- Users & Admins View -->
     <section
