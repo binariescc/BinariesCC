@@ -22,7 +22,7 @@ export interface HeroSlide {
 export const HERO_SLIDES: readonly HeroSlide[] = [
   {
     id: 'binaries',
-    meta: 'tar.gz · pkg.tar.zst · SHA-256',
+    meta: 'tar.zst · pkg.tar.zst · SHA-256',
     title: 'Нативные бинарники для Linux',
     description:
       'Прямые сборки программ, игр и CLI-утилит с проверкой контрольных сумм и чистой установкой под x86_64 и aarch64.',
