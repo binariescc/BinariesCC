@@ -192,6 +192,151 @@
   .brand-mark[data-pulse="true"] {
     animation: brandPulse 360ms var(--ease-out);
   }
+
+  /* 7. Cross-document page transitions & directional title reel */
+  .page-sheet {
+    view-transition-name: page-sheet;
+  }
+
+  .legal-back-btn {
+    view-transition-name: legal-back;
+  }
+
+  .legal-nav-track {
+    view-transition-name: legal-nav;
+  }
+
+  .legal-active-pill {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background-color: var(--secondary);
+    view-transition-name: legal-active-pill;
+  }
+
+  .legal-label-privacy {
+    view-transition-name: legal-label-privacy;
+  }
+
+  .legal-label-terms {
+    view-transition-name: legal-label-terms;
+  }
+
+  .legal-label-dmca {
+    view-transition-name: legal-label-dmca;
+  }
+
+  .title-reel-viewport {
+    overflow: hidden;
+    padding: 3px 0;
+    margin: -3px 0;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 86%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 86%,
+      transparent 100%
+    );
+  }
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(legal-nav) {
+  z-index: 1;
+}
+
+::view-transition-group(legal-active-pill) {
+  z-index: 2;
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(legal-active-pill),
+::view-transition-new(legal-active-pill) {
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-group(legal-label-privacy),
+::view-transition-group(legal-label-terms),
+::view-transition-group(legal-label-dmca) {
+  z-index: 3;
+  animation-duration: 180ms;
+  animation-timing-function: ease;
+}
+
+::view-transition-old(page-sheet) {
+  animation: pageReelOut 160ms var(--ease-out) both;
+}
+
+::view-transition-new(page-sheet) {
+  animation: pageReelIn 230ms var(--ease-out) both;
+}
+
+@supports not (view-transition-name: none) {
+  .page-sheet {
+    animation: pageReelIn 220ms var(--ease-out) both;
+  }
+}
+
+@keyframes pageReelOut {
+  from {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translate3d(0, -12px, 0) scale(0.994);
+  }
+}
+
+@keyframes pageReelIn {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translate3d(0, 14px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pageFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes cardCascade {
@@ -242,7 +387,20 @@
   }
 
   .cascade-enter,
-  .brand-mark[data-pulse="true"] {
+  .brand-mark[data-pulse="true"],
+  .page-sheet {
     animation: none;
+  }
+
+  ::view-transition-group(legal-active-pill) {
+    animation-duration: 1ms;
+  }
+
+  ::view-transition-old(page-sheet) {
+    animation: pageFadeOut 130ms ease both;
+  }
+
+  ::view-transition-new(page-sheet) {
+    animation: pageFadeIn 150ms ease both;
   }
 }

@@ -32,15 +32,17 @@ const catalog = groupCatalogEntries(await getCollection('items'));
       <TopBar />
       <MobileNav />
 
-      <main class="flex flex-col gap-10">
+      <main id="catalog-stage" class="page-sheet flex flex-col gap-10">
         <div id="focused-header" hidden class="flex items-center justify-between gap-3">
           <div class="flex items-baseline gap-3">
-            <h1
-              id="focused-title"
-              class="text-[22px] font-semibold tracking-[-0.02em] text-[var(--foreground)]"
-            >
-              Программы
-            </h1>
+            <div class="title-reel-viewport">
+              <h1
+                id="focused-title"
+                class="text-[22px] font-semibold tracking-[-0.02em] text-[var(--foreground)]"
+              >
+                Программы
+              </h1>
+            </div>
             <span
               id="focused-count"
               class="mono-num text-[12.5px] text-[var(--muted-foreground)]"

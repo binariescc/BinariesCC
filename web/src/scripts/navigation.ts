@@ -29,6 +29,15 @@ export interface NavigationController {
 
 const CASCADE_STEP_MS = 24;
 const CASCADE_MAX_DELAY_MS = 180;
+const REEL_EASING = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const SECTION_ORDER: Record<RailSection, number> = {
+  all: 0,
+  apps: 1,
+  games: 2,
+  devcli: 3,
+  repos: 4,
+  saved: 5,
+};
 
 /**
  * Manages the spring-gliding left rail circle (with velocity squash-and-stretch),
@@ -43,6 +52,7 @@ export function createNavigationController(
   const seeAllButtons = document.querySelectorAll<HTMLButtonElement>('[data-see-all]');
   const sections = document.querySelectorAll<HTMLElement>('[data-catalog-section]');
   const cards = document.querySelectorAll<HTMLElement>('[data-item-card]');
+  const stageEl = document.getElementById('catalog-stage');
   const focusedHeader = document.getElementById('focused-header');
   const focusedTitle = document.getElementById('focused-title');
   const focusedCount = document.getElementById('focused-count');
@@ -55,6 +65,9 @@ export function createNavigationController(
   let activeSection: RailSection = 'all';
   let submittedQuery = '';
   let catalogReady = opts.bySlug.size > 0;
+  let navDirection: 1 | -1 = 1;
+  let stageAnim: Animation | null = null;
+  let titleAnim: Animation | null = null;
 
   const railSpringY = new Spring1D(0, SPRING_SNAPPY);
   const railLoop = createSpringLoop((dt) => {
@@ -94,7 +107,44 @@ export function createNavigationController(
     railLoop.start();
   };
 
-  const triggerCascade = () => {
+  const playSectionReel = (animateTitle: boolean) => {
+    stageAnim?.cancel();
+    titleAnim?.cancel();
+
+    if (opts.reducedMotion) {
+      if (stageEl) {
+        stageAnim = stageEl.animate([{ opacity: 0.72 }, { opacity: 1 }], {
+          duration: 140,
+          easing: 'ease',
+        });
+      }
+      return;
+    }
+
+    const offsetY = navDirection * 12;
+    if (stageEl) {
+      stageAnim = stageEl.animate(
+        [
+          { opacity: 0.25, transform: `translate3d(0, ${offsetY}px, 0) scale(0.995)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        { duration: 220, easing: REEL_EASING }
+      );
+    }
+
+    if (animateTitle && focusedTitle) {
+      titleAnim = focusedTitle.animate(
+        [
+          { opacity: 0, transform: `translate3d(0, ${navDirection * 72}%, 0)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        { duration: 220, easing: REEL_EASING }
+      );
+    }
+  };
+
+  const triggerCascade = (animateTitle = false) => {
+    playSectionReel(animateTitle);
     if (opts.reducedMotion) return;
     let index = 0;
     document
@@ -135,7 +185,7 @@ export function createNavigationController(
       });
       if (focusedCount) focusedCount.textContent = '4 менеджера';
       if (emptyState) emptyState.hidden = true;
-      if (animate) triggerCascade();
+      if (animate) triggerCascade(true);
       return;
     }
 
@@ -199,10 +249,11 @@ export function createNavigationController(
         }
       }
     }
-    if (animate) triggerCascade();
+    if (animate) triggerCascade(isFocused);
   };
 
   const selectSection = (section: RailSection, animate = true, scrollTop = false) => {
+    navDirection = SECTION_ORDER[section] >= SECTION_ORDER[activeSection] ? 1 : -1;
     activeSection = section;
     submittedQuery = '';
     opts.onSectionChange();
@@ -214,6 +265,7 @@ export function createNavigationController(
   };
 
   const resetHome = () => {
+    navDirection = -1;
     activeSection = 'all';
     submittedQuery = '';
     opts.onSectionChange();

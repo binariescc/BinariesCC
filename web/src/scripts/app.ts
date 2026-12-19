@@ -89,7 +89,7 @@ export function initApp(initialItems: readonly CatalogItem[]): void {
     } else if ((e.metaKey || e.ctrlKey) && SECTION_SHORTCUTS[e.key]) {
       e.preventDefault();
       preferences.setAccountOpen(false);
-      navigation.selectSection(SECTION_SHORTCUTS[e.key], true, false);
+      navigation.selectSection(SECTION_SHORTCUTS[e.key], false, false);
     } else if (e.key === 'Escape') {
       if (modal.isOpen()) {
         modal.close();
@@ -121,7 +121,7 @@ export function initApp(initialItems: readonly CatalogItem[]): void {
     onOpenItem: (slug, sourceEl) => modal.open(slug, sourceEl),
     onCatalogSynced: () => {
       preferences.pruneSavedSlugs();
-      navigation.markCatalogReady(true);
+      navigation.markCatalogReady(false);
     },
   });
 }
