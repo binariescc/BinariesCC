@@ -28,12 +28,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   googleAuthUrl.searchParams.set('state', state);
   googleAuthUrl.searchParams.set('prompt', 'select_account');
 
+  const nextKey = next === '/admin' ? 'admin' : 'root';
   const stateCookie = serializeCookie(
     OAUTH_STATE_COOKIE_NAME,
-    `${state}|${encodeURIComponent(next)}`,
+    `${state}.${nextKey}`,
     {
       maxAge: OAUTH_STATE_MAX_AGE_SEC,
-      path: '/api/auth/google/callback',
+      path: '/',
       secure: shouldUseSecureCookie(request),
       httpOnly: true,
       sameSite: 'Lax',

@@ -33,7 +33,7 @@ interface ExistingUserRow {
 function clearOAuthStateCookie(request: Request): string {
   return serializeCookie(OAUTH_STATE_COOKIE_NAME, '', {
     maxAge: 0,
-    path: '/api/auth/google/callback',
+    path: '/',
     secure: shouldUseSecureCookie(request),
     httpOnly: true,
     sameSite: 'Lax',
@@ -63,17 +63,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const reqUrl = new URL(request.url);
   const cookies = parseCookies(request);
   const rawStateCookie = cookies[OAUTH_STATE_COOKIE_NAME] ?? '';
-  const sepIdx = rawStateCookie.indexOf('|');
+  const sepIdx = rawStateCookie.indexOf('.');
   const storedState = sepIdx === -1 ? '' : rawStateCookie.slice(0, sepIdx);
-  const storedNextRaw = sepIdx === -1 ? '/' : rawStateCookie.slice(sepIdx + 1);
-
-  let decodedNext = '/';
-  try {
-    decodedNext = decodeURIComponent(storedNextRaw);
-  } catch {
-    decodedNext = '/';
-  }
-  const nextPath = sanitizeNextPath(decodedNext);
+  const storedNextKey = sepIdx === -1 ? 'root' : rawStateCookie.slice(sepIdx + 1);
+  const nextPath = sanitizeNextPath(storedNextKey === 'admin' ? '/admin' : '/');
 
   // User cancelled consent on Google screen
   if (reqUrl.searchParams.get('error')) {
@@ -87,8 +80,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const code = reqUrl.searchParams.get('code')?.trim() ?? '';
   const state = reqUrl.searchParams.get('state')?.trim() ?? '';
-  if (!code || !state || !storedState) {
-    return withClearedState(errorResponse(400, 'Missing OAuth code or state'), request);
+  if (!code || !state) {
+    return withClearedState(errorResponse(400, 'Missing OAuth code or state parameter'), request);
+  }
+  if (!storedState) {
+    return withClearedState(
+      errorResponse(400, 'OAuth state cookie missing — retry sign-in from the same tab'),
+      request
+    );
   }
 
   const stateMatches = await constantTimeEqualStrings(storedState, state);
