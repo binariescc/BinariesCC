@@ -263,8 +263,8 @@
 
 ::view-transition-group(legal-active-pill) {
   z-index: 2;
-  animation-duration: 240ms;
-  animation-timing-function: var(--ease-out);
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-spring-pill);
 }
 
 ::view-transition-old(legal-active-pill),
@@ -282,16 +282,20 @@
 }
 
 ::view-transition-old(page-sheet) {
-  animation: pageReelOut 160ms var(--ease-out) both;
+  animation: pageReelOut 150ms var(--ease-out) both;
 }
 
 ::view-transition-new(page-sheet) {
-  animation: pageReelIn 230ms var(--ease-out) both;
+  animation:
+    pageReelInTransform 400ms var(--ease-spring-sheet) both,
+    pageReelInReveal 190ms var(--ease-out) both;
 }
 
 @supports not (view-transition-name: none) {
   .page-sheet {
-    animation: pageReelIn 220ms var(--ease-out) both;
+    animation:
+      pageReelInTransform 400ms var(--ease-spring-sheet) both,
+      pageReelInReveal 190ms var(--ease-out) both;
   }
 }
 
@@ -304,20 +308,27 @@
   to {
     opacity: 0;
     filter: blur(2px);
-    transform: translate3d(0, -12px, 0) scale(0.994);
+    transform: translate3d(0, -14px, 0) scale(0.99);
   }
 }
 
-@keyframes pageReelIn {
+@keyframes pageReelInTransform {
+  from {
+    transform: translate3d(0, 22px, 0) scale(0.986);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pageReelInReveal {
   from {
     opacity: 0;
     filter: blur(2px);
-    transform: translate3d(0, 14px, 0) scale(0.994);
   }
   to {
     opacity: 1;
     filter: blur(0px);
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

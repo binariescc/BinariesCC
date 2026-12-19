@@ -6,7 +6,7 @@ import {
 } from '../lib/catalog';
 import type { FeedbackController } from './clipboard';
 import type { PreferencesController } from './preferences';
-import { SPRING_SNAPPY, Spring1D, createSpringLoop } from './spring';
+import { SPRING_SNAPPY, Spring1D, createSpringLoop, type SpringConfig } from './spring';
 
 export interface NavigationOptions {
   readonly bySlug: ReadonlyMap<string, CatalogItem>;
@@ -29,7 +29,9 @@ export interface NavigationController {
 
 const CASCADE_STEP_MS = 24;
 const CASCADE_MAX_DELAY_MS = 180;
-const REEL_EASING = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const STAGE_SPRING: SpringConfig = { dampingRatio: 0.78, response: 0.30 };
+const STAGE_OPACITY_SPRING: SpringConfig = { dampingRatio: 1.0, response: 0.16 };
+const TITLE_REEL_SPRING: SpringConfig = { dampingRatio: 0.72, response: 0.28 };
 const SECTION_ORDER: Record<RailSection, number> = {
   all: 0,
   apps: 1,
@@ -66,8 +68,45 @@ export function createNavigationController(
   let submittedQuery = '';
   let catalogReady = opts.bySlug.size > 0;
   let navDirection: 1 | -1 = 1;
-  let stageAnim: Animation | null = null;
-  let titleAnim: Animation | null = null;
+  let animateTitleReel = false;
+
+  const stageSpringY = new Spring1D(0, STAGE_SPRING);
+  const stageSpringOp = new Spring1D(1, STAGE_OPACITY_SPRING);
+  const titleSpringY = new Spring1D(0, TITLE_REEL_SPRING);
+
+  const reelLoop = createSpringLoop((dt) => {
+    const sy = stageSpringY.step(dt);
+    const sop = stageSpringOp.step(dt);
+    const ty = animateTitleReel ? titleSpringY.step(dt) : 0;
+
+    const stageSettled =
+      stageSpringY.isSettled(0.08, 0.5) && stageSpringOp.isSettled(0.004, 0.02);
+    const titleSettled = !animateTitleReel || titleSpringY.isSettled(0.15, 0.8);
+
+    if (stageEl) {
+      if (stageSettled) {
+        stageEl.style.transform = '';
+        stageEl.style.opacity = '';
+      } else {
+        const scale = 1 - Math.min(Math.abs(sy) / 1600, 0.014);
+        stageEl.style.transform = `translate3d(0, ${sy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        stageEl.style.opacity = Math.min(Math.max(sop, 0), 1).toFixed(3);
+      }
+    }
+
+    if (focusedTitle) {
+      if (titleSettled) {
+        focusedTitle.style.transform = '';
+        focusedTitle.style.opacity = '';
+      } else {
+        const titleOp = Math.min(1, Math.max(0, 1 - Math.abs(ty) / 115));
+        focusedTitle.style.transform = `translate3d(0, ${ty.toFixed(2)}%, 0)`;
+        focusedTitle.style.opacity = titleOp.toFixed(3);
+      }
+    }
+
+    return stageSettled && titleSettled;
+  });
 
   const railSpringY = new Spring1D(0, SPRING_SNAPPY);
   const railLoop = createSpringLoop((dt) => {
@@ -108,39 +147,35 @@ export function createNavigationController(
   };
 
   const playSectionReel = (animateTitle: boolean) => {
-    stageAnim?.cancel();
-    titleAnim?.cancel();
+    animateTitleReel = animateTitle;
 
     if (opts.reducedMotion) {
-      if (stageEl) {
-        stageAnim = stageEl.animate([{ opacity: 0.72 }, { opacity: 1 }], {
-          duration: 140,
-          easing: 'ease',
-        });
-      }
+      reelLoop.stop();
+      stageSpringY.snap(0);
+      titleSpringY.snap(0);
+      stageSpringOp.snap(0.7);
+      stageSpringOp.setTarget(1, STAGE_OPACITY_SPRING);
+      reelLoop.start();
       return;
     }
 
-    const offsetY = navDirection * 12;
-    if (stageEl) {
-      stageAnim = stageEl.animate(
-        [
-          { opacity: 0.25, transform: `translate3d(0, ${offsetY}px, 0) scale(0.995)` },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
-        ],
-        { duration: 220, easing: REEL_EASING }
-      );
+    stageSpringY.snap(navDirection * 18);
+    stageSpringY.setTarget(0, STAGE_SPRING);
+    stageSpringOp.snap(0.2);
+    stageSpringOp.setTarget(1, STAGE_OPACITY_SPRING);
+
+    if (animateTitle) {
+      titleSpringY.snap(navDirection * 105);
+      titleSpringY.setTarget(0, TITLE_REEL_SPRING);
+    } else {
+      titleSpringY.snap(0);
+      if (focusedTitle) {
+        focusedTitle.style.transform = '';
+        focusedTitle.style.opacity = '';
+      }
     }
 
-    if (animateTitle && focusedTitle) {
-      titleAnim = focusedTitle.animate(
-        [
-          { opacity: 0, transform: `translate3d(0, ${navDirection * 72}%, 0)` },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-        ],
-        { duration: 220, easing: REEL_EASING }
-      );
-    }
+    reelLoop.start();
   };
 
   const triggerCascade = (animateTitle = false) => {
