@@ -172,12 +172,26 @@ const catalog = groupCatalogEntries(await getCollection('items'));
 
       <footer class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-6 text-[12px] text-[var(--subtle-foreground)]">
         <span class="mono-num">binaries.cc · Linux-бинарники и пакеты</span>
-        <a
-          href="/dmca"
-          class="text-[var(--subtle-foreground)] no-underline transition-colors hover:text-[var(--foreground)]"
-        >
-          DMCA и правообладателям
-        </a>
+        <nav aria-label="Правовая информация" class="flex flex-wrap items-center gap-4">
+          <a
+            href="/privacy"
+            class="text-[var(--subtle-foreground)] no-underline transition-colors hover:text-[var(--foreground)]"
+          >
+            Конфиденциальность
+          </a>
+          <a
+            href="/terms"
+            class="text-[var(--subtle-foreground)] no-underline transition-colors hover:text-[var(--foreground)]"
+          >
+            Условия
+          </a>
+          <a
+            href="/dmca"
+            class="text-[var(--subtle-foreground)] no-underline transition-colors hover:text-[var(--foreground)]"
+          >
+            DMCA
+          </a>
+        </nav>
       </footer>
     </div>
 

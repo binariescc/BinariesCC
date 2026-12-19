@@ -314,6 +314,32 @@ export function createModalController(opts: ModalOptions): ModalController {
     if (e.target === scrim) close();
   });
 
+  // Keyboard focus trap while DetailModal is open
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !activeSlug || !sheet) return;
+    const focusables = Array.from(
+      sheet.querySelectorAll<HTMLElement>(
+        'button:not([disabled]):not([hidden]), a[href]:not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+    if (focusables.length === 0) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const current = document.activeElement as HTMLElement | null;
+
+    if (!current || !sheet.contains(current)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && current === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && current === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.modalTab as InstallTab | undefined;

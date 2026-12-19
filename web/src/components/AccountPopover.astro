@@ -1,5 +1,5 @@
 ---
-import { Bookmark, LogIn, LogOut, Shield, User } from '@lucide/astro';
+import { Bookmark, LogIn, LogOut, Shield, Trash2, User } from '@lucide/astro';
 import { PACKAGE_MANAGERS } from '../data/repos';
 ---
 
@@ -70,7 +70,7 @@ import { PACKAGE_MANAGERS } from '../data/repos';
       </span>
     </button>
 
-    <div id="account-guest-actions" class="pt-1.5">
+    <div id="account-guest-actions" class="flex flex-col gap-2 pt-1.5">
       <a
         href="/api/auth/google"
         class="pill-btn-primary h-9 w-full px-3.5 text-[12.5px] no-underline"
@@ -78,6 +78,12 @@ import { PACKAGE_MANAGERS } from '../data/repos';
         <LogIn class="size-3.5" stroke-width={1.9} />
         <span>Войти через Google</span>
       </a>
+      <p class="m-0 text-center text-[11px] leading-snug text-[var(--subtle-foreground)]">
+        Входя, вы принимаете
+        <a href="/terms" class="text-[var(--muted-foreground)] underline underline-offset-2 hover:text-[var(--foreground)]">условия</a>
+        и
+        <a href="/privacy" class="text-[var(--muted-foreground)] underline underline-offset-2 hover:text-[var(--foreground)]">политику данных</a>
+      </p>
     </div>
 
     <div
@@ -104,6 +110,18 @@ import { PACKAGE_MANAGERS } from '../data/repos';
         <span class="flex items-center gap-2">
           <LogOut class="size-3.5" stroke-width={1.75} />
           Выйти
+        </span>
+      </button>
+
+      <button
+        id="account-delete-btn"
+        type="button"
+        data-armed="false"
+        class="pill-btn-ghost pill-row h-9 w-full px-2.5 text-[13px]"
+      >
+        <span class="flex items-center gap-2">
+          <Trash2 class="size-3.5" stroke-width={1.75} />
+          <span id="account-delete-label">Удалить аккаунт</span>
         </span>
       </button>
     </div>

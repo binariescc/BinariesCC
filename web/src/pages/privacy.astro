@@ -1,0 +1,66 @@
+---
+import { Mail } from '@lucide/astro';
+import LegalShell from '../components/LegalShell.astro';
+---
+
+<LegalShell
+  title="Конфиденциальность — binaries.cc"
+  description="Какие данные и cookie использует binaries.cc и как удалить аккаунт."
+  heading="Политика данных и cookie"
+  lead="Без входа binaries.cc не собирает персональные данные и не использует аналитику, рекламу или сторонние трекеры."
+  active="privacy"
+>
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Данные при входе через Google
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Запрашиваются только базовые поля профиля (<span class="mono-num text-[var(--foreground)]">openid</span>,
+      <span class="mono-num text-[var(--foreground)]">email</span>,
+      <span class="mono-num text-[var(--foreground)]">profile</span>): идентификатор Google,
+      имя, адрес почты и ссылка на аватар. Вместе с профилем сохраняются выбранный пакетный
+      менеджер и список сохранённых карточек каталога.
+    </p>
+  </section>
+
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Хранение и передача
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Профиль и хэши активных сессий хранятся в базе Cloudflare D1 (регион WEUR). Данные
+      используются только для работы входа и синхронизации настроек и не передаются третьим лицам.
+    </p>
+  </section>
+
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Cookie и локальное хранилище
+    </h2>
+    <ul class="flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      <li><span class="mono-num text-[var(--foreground)]">bcc_session</span> — техническая HttpOnly-cookie текущей сессии (30 дней)</li>
+      <li><span class="mono-num text-[var(--foreground)]">bcc_oauth_state</span> — одноразовая HttpOnly-cookie защиты от CSRF во время входа (10 минут)</li>
+      <li><span class="mono-num text-[var(--foreground)]">localStorage</span> — выбранная тема, пакетный менеджер и сохранённые карточки в браузере</li>
+    </ul>
+  </section>
+
+  <section class="flex flex-col gap-3 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Удаление аккаунта и данных
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Аккаунт и все активные сессии можно удалить самостоятельно в меню «Аккаунт» на главной
+      странице — запись удаляется из базы сразу. По любым вопросам можно написать на почту ниже.
+    </p>
+    <div class="code-strip flex items-center justify-between gap-3 px-4 py-3">
+      <span class="mono-num text-[13px] text-[var(--foreground)]">dmca@binaries.cc</span>
+      <a
+        href="mailto:dmca@binaries.cc?subject=Privacy%20Request%20-%20binaries.cc"
+        class="pill-btn-primary h-8 px-4 text-[12.5px] no-underline"
+      >
+        <Mail class="size-4" stroke-width={1.75} />
+        <span>Написать</span>
+      </a>
+    </div>
+  </section>
+</LegalShell>

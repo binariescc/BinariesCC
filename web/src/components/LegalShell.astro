@@ -1,0 +1,58 @@
+---
+import { ArrowLeft } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  lead: string;
+  active: 'privacy' | 'terms' | 'dmca';
+}
+
+const { title, description, heading, lead, active } = Astro.props;
+
+const LEGAL_LINKS = [
+  { id: 'privacy', href: '/privacy', label: 'Конфиденциальность' },
+  { id: 'terms', href: '/terms', label: 'Условия' },
+  { id: 'dmca', href: '/dmca', label: 'DMCA' },
+] as const;
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="mx-auto flex min-h-dvh max-w-[720px] flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <a href="/" class="pill-btn-soft h-9 px-4 text-[13px] no-underline">
+        <ArrowLeft class="size-4" stroke-width={1.75} />
+        <span>В каталог</span>
+      </a>
+
+      <nav aria-label="Правовые документы" class="flex items-center gap-1">
+        {LEGAL_LINKS.map((item) => (
+          <a
+            href={item.href}
+            aria-current={active === item.id ? 'page' : undefined}
+            class={`pill-btn-ghost h-8 px-3 text-[12.5px] no-underline ${
+              active === item.id ? 'bg-[var(--secondary)] text-[var(--foreground)]' : ''
+            }`}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <article class="surface-panel flex flex-col gap-6 p-6 sm:p-8">
+      <div class="flex flex-col gap-2">
+        <h1 class="text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)] sm:text-[28px]">
+          {heading}
+        </h1>
+        <p class="text-[14px] leading-relaxed text-[var(--muted-foreground)]">
+          {lead}
+        </p>
+      </div>
+
+      <slot />
+    </article>
+  </div>
+</BaseLayout>

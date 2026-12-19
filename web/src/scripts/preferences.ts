@@ -85,7 +85,10 @@ export function createPreferencesController(
   const accountUserActions = document.getElementById('account-user-actions');
   const accountAdminLink = document.getElementById('account-admin-link');
   const accountLogoutBtn = document.getElementById('account-logout-btn');
+  const accountDeleteBtn = document.getElementById('account-delete-btn') as HTMLButtonElement | null;
+  const accountDeleteLabel = document.getElementById('account-delete-label');
   const savedCountBadge = document.getElementById('saved-count-badge');
+  let deleteArmTimer: number | null = null;
   const distroButtons = document.querySelectorAll<HTMLButtonElement>('[data-distro-pick]');
   const openSavedBtn = document.getElementById('account-open-saved');
 
@@ -165,8 +168,21 @@ export function createPreferencesController(
     }).catch(() => {});
   };
 
+  const resetDeleteArm = () => {
+    if (deleteArmTimer !== null) {
+      window.clearTimeout(deleteArmTimer);
+      deleteArmTimer = null;
+    }
+    if (accountDeleteBtn) {
+      accountDeleteBtn.dataset.armed = 'false';
+      accountDeleteBtn.classList.remove('status-err-text');
+    }
+    if (accountDeleteLabel) accountDeleteLabel.textContent = 'Удалить аккаунт';
+  };
+
   const setAccountOpen = (open: boolean) => {
     accountOpen = open;
+    if (!open) resetDeleteArm();
     if (accountPopover) {
       accountPopover.dataset.open = String(open);
       accountPopover.setAttribute('aria-hidden', String(!open));
@@ -245,6 +261,33 @@ export function createPreferencesController(
     syncAuthUI();
     setAccountOpen(false);
     opts.feedback.showToast('Вы вышли из аккаунта');
+  });
+
+  accountDeleteBtn?.addEventListener('click', async () => {
+    if (!currentUser) return;
+    if (accountDeleteBtn.dataset.armed !== 'true') {
+      accountDeleteBtn.dataset.armed = 'true';
+      accountDeleteBtn.classList.add('status-err-text');
+      if (accountDeleteLabel) accountDeleteLabel.textContent = 'Подтвердить удаление';
+      if (deleteArmTimer !== null) window.clearTimeout(deleteArmTimer);
+      deleteArmTimer = window.setTimeout(resetDeleteArm, 4000);
+      return;
+    }
+
+    resetDeleteArm();
+    try {
+      const res = await fetch('/api/auth/account', { method: 'DELETE' });
+      if (!res.ok) {
+        opts.feedback.showToast('Не удалось удалить аккаунт');
+        return;
+      }
+      currentUser = null;
+      syncAuthUI();
+      setAccountOpen(false);
+      opts.feedback.showToast('Аккаунт и данные удалены');
+    } catch {
+      opts.feedback.showToast('Нет соединения с сервером');
+    }
   });
 
   document.addEventListener('click', (e) => {

@@ -1,0 +1,45 @@
+---
+import LegalShell from '../components/LegalShell.astro';
+---
+
+<LegalShell
+  title="Условия использования — binaries.cc"
+  description="Условия использования бесплатного каталога Linux-пакетов binaries.cc."
+  heading="Условия использования"
+  lead="binaries.cc — бесплатный каталог сборок, архивов и инструкций установки программ для Linux."
+  active="terms"
+>
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Предоставление «как есть»
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Материалы, пакеты и ссылки на скачивание предоставляются «как есть», без гарантий
+      совместимости с конкретной системой, отсутствия ошибок или непрерывной доступности зеркал.
+      Перед установкой сверяйте контрольную сумму SHA-256.
+    </p>
+  </section>
+
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Лицензии и права авторов
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Права на программы, исходный код, названия и иконки принадлежат их авторам и
+      правообладателям. Использование каждого пакета регулируется его собственной лицензией,
+      указанной в карточке. Обращения правообладателей принимаются на странице
+      <a href="/dmca" class="text-[var(--link-accent)] no-underline hover:underline">DMCA</a>.
+    </p>
+  </section>
+
+  <section class="flex flex-col gap-2 border-t border-[var(--hairline)] pt-5">
+    <h2 class="text-[15px] font-medium text-[var(--foreground)]">
+      Изменения каталога
+    </h2>
+    <p class="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+      Состав пакетов, зеркал и разделов сайта может обновляться или удаляться без предварительного
+      уведомления. Использование сайта означает согласие с этими условиями и
+      <a href="/privacy" class="text-[var(--link-accent)] no-underline hover:underline">политикой данных</a>.
+    </p>
+  </section>
+</LegalShell>
