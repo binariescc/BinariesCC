@@ -53,7 +53,6 @@ export function createNavigationController(
   const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-nav-category]');
   const seeAllButtons = document.querySelectorAll<HTMLButtonElement>('[data-see-all]');
   const sections = document.querySelectorAll<HTMLElement>('[data-catalog-section]');
-  const cards = document.querySelectorAll<HTMLElement>('[data-item-card]');
   const stageEl = document.getElementById('catalog-stage');
   const focusedHeader = document.getElementById('focused-header');
   const focusedTitle = document.getElementById('focused-title');
@@ -320,20 +319,6 @@ export function createNavigationController(
     btn.addEventListener('click', () => {
       const section = btn.dataset.seeAll as RailSection | undefined;
       if (section) selectSection(section, true, false);
-    });
-  });
-
-  cards.forEach((card) => {
-    card.addEventListener('click', () => {
-      const slug = card.dataset.itemCard;
-      if (slug) opts.onOpenItem(slug, card);
-    });
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        const slug = card.dataset.itemCard;
-        if (slug) opts.onOpenItem(slug, card);
-      }
     });
   });
 

@@ -17,7 +17,7 @@ const SECTION_SHORTCUTS: Record<string, RailSection> = {
   '6': 'saved',
 };
 
-export function initApp(initialItems: readonly CatalogItem[]): void {
+export function initApp(initialItems: readonly CatalogItem[] = []): void {
   const items: CatalogItem[] = [...initialItems];
   const bySlug = new Map<string, CatalogItem>(items.map((item) => [item.slug, item]));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

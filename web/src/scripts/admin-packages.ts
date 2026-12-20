@@ -53,6 +53,36 @@ const CATEGORY_LABELS: Record<string, string> = {
   cli: 'CLI',
 };
 
+function getArtifactStorageTag(
+  art: AdminPackageArtifact
+): { label: string; detail: string } | null {
+  if (art.mirror_url) {
+    try {
+      const host = new URL(art.mirror_url).hostname.toLowerCase();
+      if (host === 'downloads.sourceforge.net' || host.endsWith('.sourceforge.net')) {
+        return {
+          label: art.has_vk_doc ? 'SF+VK' : 'SF',
+          detail: art.has_vk_doc
+            ? 'SourceForge FRS (основной) + VK Docs (резерв)'
+            : 'SourceForge FRS',
+        };
+      }
+    } catch {
+      // fall through to generic mirror label
+    }
+    return {
+      label: art.has_vk_doc ? 'URL+VK' : 'URL',
+      detail: art.has_vk_doc
+        ? 'Прямое зеркало HTTPS + VK Docs (резерв)'
+        : 'Прямое зеркало HTTPS',
+    };
+  }
+  if (art.has_vk_doc) {
+    return { label: 'VK', detail: 'VK Docs' };
+  }
+  return null;
+}
+
 function createLabeledField(
   labelText: string,
   controlEl: HTMLElement
@@ -464,8 +494,11 @@ export function createAdminPackagesController(
       for (const art of pkg.artifacts) {
         const fmtPill = document.createElement('span');
         fmtPill.className = 'pill-badge mono-num';
-        fmtPill.textContent = art.format;
-        fmtPill.title = `${art.filename} (${art.size})`;
+        const backend = getArtifactStorageTag(art);
+        fmtPill.textContent = backend ? `${art.format} · ${backend.label}` : art.format;
+        fmtPill.title = backend
+          ? `${art.filename} (${art.size}) · ${backend.detail}`
+          : `${art.filename} (${art.size})`;
         statsCluster.append(fmtPill);
       }
 

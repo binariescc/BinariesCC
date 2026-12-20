@@ -319,6 +319,10 @@
   overflow: clip;
 }
 
+::view-transition-old(catalog-sheet),
+::view-transition-new(catalog-sheet),
+::view-transition-old(admin-sheet),
+::view-transition-new(admin-sheet),
 ::view-transition-old(legal-sheet),
 ::view-transition-new(legal-sheet) {
   width: 100%;

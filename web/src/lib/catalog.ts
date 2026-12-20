@@ -1,11 +1,8 @@
-import type { CollectionEntry } from 'astro:content';
 import { PACKAGE_MANAGERS, type PackageManager } from '../data/repos';
-import { APP_ICON_META } from './icons';
 
-export type CatalogEntry = CollectionEntry<'items'>;
-export type CatalogCategory = CatalogEntry['data']['category'];
-export type CatalogArch = CatalogEntry['data']['arch'][number];
-export type CatalogLibc = CatalogEntry['data']['libc'];
+export type CatalogCategory = 'apps' | 'games' | 'dev' | 'cli';
+export type CatalogArch = 'x86_64' | 'aarch64';
+export type CatalogLibc = 'static' | 'musl' | 'glibc' | 'appimage';
 export type RailSection = 'all' | 'apps' | 'games' | 'devcli' | 'repos' | 'saved';
 export type InstallTab = 'binary' | PackageManager;
 export type ArtifactFormat = 'tarball' | 'arch' | 'deb' | 'rpm';
@@ -61,61 +58,6 @@ export interface CatalogItem {
   readonly repos: CatalogRepos;
   readonly artifacts?: Partial<Record<ArtifactFormat, CatalogArtifact>>;
   readonly downloadsCount?: number;
-}
-
-export interface GroupedCatalog {
-  readonly all: readonly CatalogEntry[];
-  readonly apps: readonly CatalogEntry[];
-  readonly games: readonly CatalogEntry[];
-  readonly devCli: readonly CatalogEntry[];
-  readonly serialized: readonly CatalogItem[];
-}
-
-export function sortCatalogEntries(entries: readonly CatalogEntry[]): CatalogEntry[] {
-  return [...entries].sort(
-    (a, b) => b.data.updated_at.getTime() - a.data.updated_at.getTime()
-  );
-}
-
-export function serializeCatalogItem({ data }: CatalogEntry): CatalogItem {
-  const icon = APP_ICON_META[data.icon_kind];
-
-  return {
-    name: data.name,
-    slug: data.slug,
-    version: data.version,
-    category: data.category,
-    shortLabel: data.short_label,
-    tagline: data.tagline,
-    description: data.description,
-    license: data.license,
-    arch: data.arch,
-    libc: data.libc,
-    size: data.size,
-    sha256: data.sha256,
-    updatedAt: data.updated_at.toISOString().slice(0, 10),
-    verified: data.verified,
-    featured: data.featured,
-    iconSrc: icon.src,
-    clipSquare: Boolean(icon.clipSquare),
-    binaryUrl: data.binary_url,
-    mirrors: data.mirrors,
-    repos: data.repos,
-  };
-}
-
-export function groupCatalogEntries(entries: readonly CatalogEntry[]): GroupedCatalog {
-  const all = sortCatalogEntries(entries);
-
-  return {
-    all,
-    apps: all.filter((entry) => entry.data.category === 'apps'),
-    games: all.filter((entry) => entry.data.category === 'games'),
-    devCli: all.filter(
-      (entry) => entry.data.category === 'dev' || entry.data.category === 'cli'
-    ),
-    serialized: all.map(serializeCatalogItem),
-  };
 }
 
 export function getArtifactForTab(

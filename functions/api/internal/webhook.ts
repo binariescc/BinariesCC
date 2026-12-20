@@ -257,9 +257,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         ? pkg.icon_url.trim()
         : '/icons/ghostty.png';
     const binaryUrl = `https://binaries.cc/dl/${pkg.slug}/${primaryArtifact.format}`;
-    const isSourceForge = Boolean(
-      primaryArtifact.mirror_url?.includes('sourceforge.net')
-    );
+    let isSourceForge = false;
+    if (primaryArtifact.mirror_url) {
+      try {
+        const mirrorHost = new URL(primaryArtifact.mirror_url).hostname.toLowerCase();
+        isSourceForge =
+          mirrorHost === 'downloads.sourceforge.net' ||
+          mirrorHost.endsWith('.sourceforge.net');
+      } catch {
+        isSourceForge = false;
+      }
+    }
     const defaultMirrors = primaryArtifact.mirror_url
       ? [
           {
