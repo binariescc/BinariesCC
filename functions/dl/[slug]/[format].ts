@@ -1,22 +1,9 @@
 import { errorResponse, isArtifactFormat, isValidSlug, type Env } from '../../_lib/env';
-import { parseVkDocRef, resolveVkDocUrl, streamChunkedVkArtifact } from '../../_lib/vk';
+import { resolveVkDocUrl } from '../../_lib/vk';
 
 interface ArtifactRow {
-  filename: string;
-  size_bytes: number;
   vk_doc: string | null;
   mirror_url: string | null;
-}
-
-function bumpDownloadCount(context: EventContext<Env, 'slug' | 'format', Record<string, unknown>>, slug: string) {
-  context.waitUntil(
-    context.env.DB.prepare(
-      'UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?'
-    )
-      .bind(slug)
-      .run()
-      .catch(() => {})
-  );
 }
 
 async function handleDownload(
@@ -35,14 +22,14 @@ async function handleDownload(
 
   const row = filterArch
     ? await context.env.DB.prepare(
-        `SELECT filename, size_bytes, vk_doc, mirror_url FROM artifacts
+        `SELECT vk_doc, mirror_url FROM artifacts
          WHERE package_slug = ? AND format = ? AND arch = ?
          LIMIT 1`
       )
         .bind(slug, format, filterArch)
         .first<ArtifactRow>()
     : await context.env.DB.prepare(
-        `SELECT filename, size_bytes, vk_doc, mirror_url FROM artifacts
+        `SELECT vk_doc, mirror_url FROM artifacts
          WHERE package_slug = ? AND format = ?
          ORDER BY CASE WHEN arch = 'x86_64' THEN 0 ELSE 1 END, created_at DESC
          LIMIT 1`
@@ -54,31 +41,8 @@ async function handleDownload(
     return errorResponse(404, 'Artifact not found');
   }
 
-  const parsedVk = parseVkDocRef(row.vk_doc);
-
-  // Large chunked VK Docs artifact -> stream concatenated bytes directly with full Range support
-  if (parsedVk?.kind === 'chunked') {
-    const streamed = await streamChunkedVkArtifact({
-      request: context.request,
-      env: context.env,
-      waitUntil: (p) => context.waitUntil(p),
-      ref: parsedVk,
-      totalSize: Number(row.size_bytes) || 0,
-      filename: row.filename,
-      isHead,
-      contentType: row.filename.endsWith('.zst') ? 'application/zstd' : 'application/octet-stream',
-    });
-
-    if (streamed) {
-      if (streamed.shouldCountDownload) {
-        bumpDownloadCount(context, slug);
-      }
-      return streamed.response;
-    }
-  }
-
   let targetUrl: string | null = null;
-  if (parsedVk?.kind === 'single' && row.vk_doc) {
+  if (row.vk_doc) {
     targetUrl = await resolveVkDocUrl(row.vk_doc, context.env, (p) => context.waitUntil(p));
   }
   if (!targetUrl && row.mirror_url && row.mirror_url.startsWith('https://')) {
@@ -90,7 +54,14 @@ async function handleDownload(
   }
 
   if (!isHead) {
-    bumpDownloadCount(context, slug);
+    context.waitUntil(
+      context.env.DB.prepare(
+        'UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?'
+      )
+        .bind(slug)
+        .run()
+        .catch(() => {})
+    );
   }
 
   return new Response(null, {

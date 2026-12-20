@@ -8,7 +8,7 @@ import {
   type ArtifactFormat,
   type Env,
 } from '../../_lib/env';
-import { parseVkDocRef } from '../../_lib/vk';
+import { isValidVkDocId } from '../../_lib/vk';
 
 interface WebhookArtifactInput {
   format: ArtifactFormat;
@@ -89,7 +89,7 @@ function validateArtifacts(
       typeof rec.vk_doc === 'string' && rec.vk_doc.trim().length > 0
         ? rec.vk_doc.trim()
         : null;
-    if (rawVkDoc && !parseVkDocRef(rawVkDoc)) {
+    if (rawVkDoc && !isValidVkDocId(rawVkDoc)) {
       return null;
     }
     const vkDoc = rawVkDoc;
@@ -269,7 +269,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           ];
     const repos = {
       apt: pkg.repos?.apt || `sudo apt install ${pkg.slug}`,
-      pacman: pkg.repos?.pacman || `sudo pacman -S ${pkg.slug}`,
+      pacman: pkg.repos?.pacman || `sudo pacman -S binariescc/${pkg.slug}`,
       dnf: pkg.repos?.dnf || `sudo dnf install ${pkg.slug}`,
       apk: pkg.repos?.apk || `sudo apk add ${pkg.slug}`,
     };

@@ -146,7 +146,7 @@ export function getDownloadArtifact(
 }
 
 export function getInstallCommand(
-  item: Pick<CatalogItem, 'binaryUrl' | 'repos' | 'artifacts'>,
+  item: Pick<CatalogItem, 'slug' | 'binaryUrl' | 'repos' | 'artifacts'>,
   tab: InstallTab
 ): string {
   const artifact = getArtifactForTab(item, tab);
@@ -155,7 +155,7 @@ export function getInstallCommand(
       ? artifact.url
       : `https://binaries.cc${artifact.url}`;
     if (tab === 'binary') return `curl -fsSL ${absUrl} -o ${artifact.filename}`;
-    if (tab === 'pacman') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo pacman -U ./${artifact.filename}`;
+    if (tab === 'pacman') return `sudo pacman -S binariescc/${item.slug}`;
     if (tab === 'apt') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo apt install ./${artifact.filename}`;
     if (tab === 'dnf') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo dnf install ./${artifact.filename}`;
   }

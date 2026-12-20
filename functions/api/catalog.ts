@@ -99,7 +99,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
     const artifacts = artifactsBySlug.get(pkg.slug);
     const defaultRepos = {
       apt: `sudo apt install ${pkg.slug}`,
-      pacman: `sudo pacman -S ${pkg.slug}`,
+      pacman: `sudo pacman -S binariescc/${pkg.slug}`,
       dnf: `sudo dnf install ${pkg.slug}`,
       apk: `sudo apk add ${pkg.slug}`,
     };
