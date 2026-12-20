@@ -257,16 +257,28 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         ? pkg.icon_url.trim()
         : '/icons/ghostty.png';
     const binaryUrl = `https://binaries.cc/dl/${pkg.slug}/${primaryArtifact.format}`;
+    const isSourceForge = Boolean(
+      primaryArtifact.mirror_url?.includes('sourceforge.net')
+    );
+    const defaultMirrors = primaryArtifact.mirror_url
+      ? [
+          {
+            label: isSourceForge ? 'SourceForge FRS' : 'binaries.cc Mirror',
+            region: isSourceForge ? 'Global Mirrors' : 'Direct HTTPS',
+            url: binaryUrl,
+          },
+        ]
+      : [
+          {
+            label: 'binaries.cc Direct',
+            region: 'VK Docs Edge',
+            url: binaryUrl,
+          },
+        ];
     const mirrors =
       Array.isArray(pkg.mirrors) && pkg.mirrors.length > 0
         ? pkg.mirrors
-        : [
-            {
-              label: 'binaries.cc Direct',
-              region: 'VK Docs Edge',
-              url: binaryUrl,
-            },
-          ];
+        : defaultMirrors;
     const repos = {
       apt: pkg.repos?.apt || `sudo apt install ${pkg.slug}`,
       pacman: pkg.repos?.pacman || `sudo pacman -S binariescc/${pkg.slug}`,

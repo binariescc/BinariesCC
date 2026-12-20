@@ -199,11 +199,11 @@ async function handlePackageDownload(
   }
 
   let targetUrl: string | null = null;
-  if (row.vk_doc) {
-    targetUrl = await resolveVkDocUrl(row.vk_doc, context.env, (p) => context.waitUntil(p));
-  }
-  if (!targetUrl && row.mirror_url && row.mirror_url.startsWith('https://')) {
+  if (row.mirror_url && row.mirror_url.startsWith('https://')) {
     targetUrl = row.mirror_url;
+  }
+  if (!targetUrl && row.vk_doc) {
+    targetUrl = await resolveVkDocUrl(row.vk_doc, context.env, (p) => context.waitUntil(p));
   }
 
   if (!targetUrl) {
