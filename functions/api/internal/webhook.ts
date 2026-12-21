@@ -258,21 +258,35 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         : '/icons/ghostty.png';
     const binaryUrl = `https://binaries.cc/dl/${pkg.slug}/${primaryArtifact.format}`;
     let isSourceForge = false;
+    let isHuggingFace = false;
     if (primaryArtifact.mirror_url) {
       try {
         const mirrorHost = new URL(primaryArtifact.mirror_url).hostname.toLowerCase();
         isSourceForge =
           mirrorHost === 'downloads.sourceforge.net' ||
           mirrorHost.endsWith('.sourceforge.net');
+        isHuggingFace =
+          mirrorHost === 'huggingface.co' ||
+          mirrorHost.endsWith('.huggingface.co') ||
+          mirrorHost === 'hf.co';
       } catch {
         isSourceForge = false;
+        isHuggingFace = false;
       }
     }
     const defaultMirrors = primaryArtifact.mirror_url
       ? [
           {
-            label: isSourceForge ? 'SourceForge FRS' : 'binaries.cc Mirror',
-            region: isSourceForge ? 'Global Mirrors' : 'Direct HTTPS',
+            label: isSourceForge
+              ? 'SourceForge FRS'
+              : isHuggingFace
+                ? 'Hugging Face Hub'
+                : 'binaries.cc Mirror',
+            region: isSourceForge
+              ? 'Global Mirrors'
+              : isHuggingFace
+                ? 'Global CDN'
+                : 'Direct HTTPS',
             url: binaryUrl,
           },
         ]
@@ -283,10 +297,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             url: binaryUrl,
           },
         ];
-    const mirrors =
-      Array.isArray(pkg.mirrors) && pkg.mirrors.length > 0
-        ? pkg.mirrors
-        : defaultMirrors;
+    const incomingMirrors = Array.isArray(pkg.mirrors)
+      ? pkg.mirrors.filter(
+          (m): m is { label: string; region: string; url: string } =>
+            Boolean(m && typeof m.url === 'string' && m.url.startsWith('https://'))
+        )
+      : [];
+    const seenMirrorUrls = new Set<string>(defaultMirrors.map((m) => m.url));
+    const mirrors = [...defaultMirrors];
+    for (const m of incomingMirrors) {
+      if (seenMirrorUrls.has(m.url) || m.url === primaryArtifact.mirror_url) continue;
+      seenMirrorUrls.add(m.url);
+      mirrors.push(m);
+    }
     const repos = {
       apt: pkg.repos?.apt || `sudo apt install ${pkg.slug}`,
       pacman: pkg.repos?.pacman || `sudo pacman -S binariescc/${pkg.slug}`,

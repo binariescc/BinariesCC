@@ -14,6 +14,7 @@ export interface SearchController {
   focus(): void;
   blur(): void;
   clearInput(): void;
+  refreshResults(): void;
 }
 
 const MAX_DROPDOWN_RESULTS = 6;
@@ -95,6 +96,13 @@ export function createSearchController(opts: SearchOptions): SearchController {
       icon.className = `size-8 shrink-0 object-contain select-none ${
         item.clipSquare ? 'rounded-[22%]' : ''
       }`;
+      icon.addEventListener(
+        'error',
+        () => {
+          icon.src = '/icons/ghostty.png';
+        },
+        { once: true }
+      );
 
       const info = document.createElement('div');
       info.className = 'min-w-0';
@@ -217,6 +225,9 @@ export function createSearchController(opts: SearchOptions): SearchController {
     clearInput: () => {
       if (input) input.value = '';
       if (clearBtn) clearBtn.hidden = true;
+    },
+    refreshResults: () => {
+      if (dropdownOpen) renderResults();
     },
   };
 }

@@ -151,7 +151,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (iconUrl && !iconUrl.startsWith('/icons/') && !isSafeHttpsUrl(iconUrl)) {
     return errorResponse(400, 'icon_url must start with /icons/ or https://');
   }
-  if (installDir && !INSTALL_DIR_RE.test(installDir)) {
+  if (
+    installDir &&
+    (!INSTALL_DIR_RE.test(installDir) ||
+      installDir.split('/').some((seg) => seg === '.' || seg === '..'))
+  ) {
     return errorResponse(400, 'install_dir must be an absolute path under /opt with clean segments');
   }
   if (archDeps && !ARCH_DEPS_RE.test(archDeps)) {

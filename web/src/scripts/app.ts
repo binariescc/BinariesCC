@@ -119,8 +119,9 @@ export function initApp(initialItems: readonly CatalogItem[] = []): void {
     bySlug,
     validSlugs,
     onOpenItem: (slug, sourceEl) => modal.open(slug, sourceEl),
-    onCatalogSynced: () => {
-      preferences.pruneSavedSlugs();
+    onCatalogSynced: (syncedOk) => {
+      if (syncedOk) preferences.pruneSavedSlugs();
+      search.refreshResults();
       navigation.markCatalogReady(false);
     },
   });

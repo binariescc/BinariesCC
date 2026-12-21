@@ -67,6 +67,14 @@ function getArtifactStorageTag(
             : 'SourceForge FRS',
         };
       }
+      if (host === 'huggingface.co' || host.endsWith('.huggingface.co') || host === 'hf.co') {
+        return {
+          label: art.has_vk_doc ? 'HF+VK' : 'HF',
+          detail: art.has_vk_doc
+            ? 'Hugging Face Hub (основной) + VK Docs (резерв)'
+            : 'Hugging Face Hub',
+        };
+      }
     } catch {
       // fall through to generic mirror label
     }

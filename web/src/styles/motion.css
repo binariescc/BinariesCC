@@ -215,12 +215,13 @@
   }
 
   /* 7. Cross-document page transitions & directional title reel */
-  .catalog-sheet {
-    view-transition-name: catalog-sheet;
-  }
-
+  /* Only static legal pages use named sheet view-transitions; catalog/admin load async D1 data
+     mid-navigation and animate via native spring entrance so Chromium never squishes their box. */
+  .catalog-sheet,
   .admin-sheet {
-    view-transition-name: admin-sheet;
+    animation:
+      pageReelInTransform 380ms var(--ease-spring-sheet) backwards,
+      pageReelInReveal 180ms var(--ease-out) backwards;
   }
 
   .legal-sheet {
@@ -319,24 +320,16 @@
   overflow: clip;
 }
 
-::view-transition-old(catalog-sheet),
-::view-transition-new(catalog-sheet),
-::view-transition-old(admin-sheet),
-::view-transition-new(admin-sheet),
 ::view-transition-old(legal-sheet),
 ::view-transition-new(legal-sheet) {
   width: 100%;
   height: auto;
 }
 
-::view-transition-old(catalog-sheet),
-::view-transition-old(admin-sheet),
 ::view-transition-old(legal-sheet) {
   animation: pageReelOut 150ms var(--ease-out) both;
 }
 
-::view-transition-new(catalog-sheet),
-::view-transition-new(admin-sheet),
 ::view-transition-new(legal-sheet) {
   animation:
     pageReelInTransform 400ms var(--ease-spring-sheet) both,
@@ -344,12 +337,10 @@
 }
 
 @supports not (view-transition-name: none) {
-  .catalog-sheet,
-  .admin-sheet,
   .legal-sheet {
     animation:
-      pageReelInTransform 400ms var(--ease-spring-sheet) both,
-      pageReelInReveal 190ms var(--ease-out) both;
+      pageReelInTransform 400ms var(--ease-spring-sheet) backwards,
+      pageReelInReveal 190ms var(--ease-out) backwards;
   }
 }
 
@@ -451,6 +442,20 @@
     transition-duration: 0ms;
   }
 
+  .detail-scrim {
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease,
+      visibility 0ms linear 150ms;
+  }
+
+  .detail-scrim[data-open="true"] {
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease,
+      visibility 0ms linear 0ms;
+  }
+
   .cascade-enter,
   .brand-mark[data-pulse="true"],
   .catalog-sheet,
@@ -464,14 +469,10 @@
     animation-duration: 1ms;
   }
 
-  ::view-transition-old(catalog-sheet),
-  ::view-transition-old(admin-sheet),
   ::view-transition-old(legal-sheet) {
     animation: pageFadeOut 130ms ease both;
   }
 
-  ::view-transition-new(catalog-sheet),
-  ::view-transition-new(admin-sheet),
   ::view-transition-new(legal-sheet) {
     animation: pageFadeIn 150ms ease both;
   }

@@ -1085,7 +1085,11 @@ export function initAdmin(): void {
       return;
     }
 
-    if (installDir && !/^\/opt(?:\/[A-Za-z0-9._-]+)+$/.test(installDir)) {
+    if (
+      installDir &&
+      (!/^\/opt(?:\/[A-Za-z0-9._-]+)+$/.test(installDir) ||
+        installDir.split('/').some((seg) => seg === '.' || seg === '..'))
+    ) {
       showFormError('install_dir должен быть путём вида /opt/my-app (без ..).');
       fieldInstallDir?.focus();
       return;

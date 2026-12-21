@@ -5,7 +5,7 @@ export interface CatalogSyncOptions {
   readonly bySlug: Map<string, CatalogItem>;
   readonly validSlugs: Set<string>;
   readonly onOpenItem: (slug: string, sourceEl: HTMLElement | null) => void;
-  readonly onCatalogSynced: () => void;
+  readonly onCatalogSynced: (syncedOk: boolean) => void;
 }
 
 function sectionForCategory(category: CatalogItem['category']): 'apps' | 'games' | 'devcli' {
@@ -37,6 +37,13 @@ function buildAppTileCard(
   img.className = `size-full object-contain select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] ${
     item.clipSquare ? 'rounded-[22%]' : ''
   }`;
+  img.addEventListener(
+    'error',
+    () => {
+      img.src = '/icons/ghostty.png';
+    },
+    { once: true }
+  );
   iconWrap.append(img);
 
   const title = document.createElement('h3');
@@ -82,6 +89,13 @@ function buildGameRowCard(
   img.className = `size-full object-contain select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] ${
     item.clipSquare ? 'rounded-[22%]' : ''
   }`;
+  img.addEventListener(
+    'error',
+    () => {
+      img.src = '/icons/ghostty.png';
+    },
+    { once: true }
+  );
   iconWrap.append(img);
 
   const info = document.createElement('div');
@@ -139,12 +153,14 @@ function bindCardTriggers(
  * after first paint without blocking static rendering or breaking offline preview.
  */
 export async function syncLiveCatalog(opts: CatalogSyncOptions): Promise<void> {
+  let syncedOk = false;
   try {
     const res = await fetch('/api/catalog', { headers: { Accept: 'application/json' } });
     if (!res.ok) return;
 
     const payload = (await res.json()) as { items?: CatalogItem[] };
     if (!Array.isArray(payload.items)) return;
+    syncedOk = true;
 
     for (const liveItem of payload.items) {
       if (!liveItem?.slug) continue;
@@ -175,6 +191,6 @@ export async function syncLiveCatalog(opts: CatalogSyncOptions): Promise<void> {
   } catch {
     // Graceful fallback when /api/catalog is unavailable (e.g. static astro preview)
   } finally {
-    opts.onCatalogSynced();
+    opts.onCatalogSynced(syncedOk);
   }
 }

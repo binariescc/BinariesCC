@@ -98,13 +98,14 @@ export function createModalController(opts: ModalOptions): ModalController {
   const tabSpringW = new Spring1D(58, SPRING_SNAPPY);
   const cmdReelSpring = new Spring1D(0, CMD_REEL_SPRING);
 
-  const finishCloseMorph = () => {
+  const finishCloseMorph = (hideSheet = true) => {
+    morphLoop.stop();
     morphClosing = false;
     if (scrim && !activeSlug) {
       scrim.dataset.open = 'false';
     }
     if (sheet) {
-      sheet.style.opacity = '';
+      sheet.style.opacity = hideSheet ? '0' : '1';
       sheet.style.transform = '';
     }
     if (inner) {
@@ -250,7 +251,14 @@ export function createModalController(opts: ModalOptions): ModalController {
     const sheetRect = sheet.getBoundingClientRect();
     sheet.style.transform = prevTransform;
 
-    if (cardRect.width < 10 || sheetRect.width < 10) {
+    if (
+      cardRect.width < 10 ||
+      sheetRect.width < 10 ||
+      cardRect.bottom <= 0 ||
+      cardRect.top >= window.innerHeight ||
+      cardRect.right <= 0 ||
+      cardRect.left >= window.innerWidth
+    ) {
       return { dx: 0, dy: 14, sx: 0.95, sy: 0.95 };
     }
 
@@ -272,6 +280,7 @@ export function createModalController(opts: ModalOptions): ModalController {
     activeTab = opts.preferences.getPackageManager();
 
     if (iconEl) {
+      iconEl.dataset.fallbackApplied = 'false';
       iconEl.src = item.iconSrc;
       iconEl.classList.toggle('rounded-[22%]', item.clipSquare);
     }
@@ -290,6 +299,7 @@ export function createModalController(opts: ModalOptions): ModalController {
     });
 
     syncSaveButton();
+    sheet.scrollTop = 0;
     document.documentElement.dataset.modalOpen = 'true';
     scrim.dataset.open = 'true';
     scrim.setAttribute('aria-hidden', 'false');
@@ -297,7 +307,9 @@ export function createModalController(opts: ModalOptions): ModalController {
 
     if (opts.reducedMotion) {
       morphLoop.stop();
+      sheet.style.opacity = '1';
       sheet.style.transform = 'none';
+      if (inner) inner.style.opacity = '1';
       closeBtn?.focus();
       return;
     }
@@ -339,8 +351,7 @@ export function createModalController(opts: ModalOptions): ModalController {
     sourceEl?.focus({ preventScroll: true });
 
     if (opts.reducedMotion) {
-      morphLoop.stop();
-      finishCloseMorph();
+      finishCloseMorph(false);
       return;
     }
 
@@ -360,6 +371,12 @@ export function createModalController(opts: ModalOptions): ModalController {
     morphSy.setTarget(delta.sy, MORPH_CLOSE_SPRING);
     morphLoop.start();
   };
+
+  iconEl?.addEventListener('error', () => {
+    if (iconEl.dataset.fallbackApplied === 'true') return;
+    iconEl.dataset.fallbackApplied = 'true';
+    iconEl.src = '/icons/ghostty.png';
+  });
 
   closeBtn?.addEventListener('click', close);
   scrim?.addEventListener('click', (e) => {

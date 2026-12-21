@@ -203,9 +203,7 @@
     overscroll-behavior: contain;
     touch-action: none;
     background-color: transparent;
-    transition:
-      background-color 210ms var(--ease-out),
-      opacity 180ms ease;
+    transition: background-color 210ms var(--ease-out);
   }
 
   .search-backdrop[data-open="false"] {
@@ -220,18 +218,21 @@
 
   .detail-scrim[data-open="false"] {
     pointer-events: none;
+    visibility: hidden;
     opacity: 0;
     background-color: transparent;
   }
 
   .detail-scrim[data-open="true"] {
     pointer-events: auto;
+    visibility: visible;
     opacity: 1;
     background-color: var(--scrim);
   }
 
   .detail-scrim[data-open="closing"] {
     pointer-events: none;
+    visibility: visible;
     opacity: 1;
     background-color: transparent;
   }
