@@ -183,7 +183,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     .bind(jobId, slug, version)
     .run();
 
-  const repo = (env.GH_BUILDER_REPO || 'nurssssky-alt/binariescc-builder').trim();
+  const repo = (env.GH_BUILDER_REPO || 'binariescc/binariescc-builder').trim();
   const dispatchUrl = `https://api.github.com/repos/${repo}/actions/workflows/repack.yml/dispatches`;
 
   const ghPayload = {
