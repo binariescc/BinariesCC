@@ -9,6 +9,7 @@ import {
   type Env,
 } from '../../_lib/env';
 import { isValidVkDocId } from '../../_lib/vk';
+import { VALID_ARCH, VALID_CATEGORIES, VALID_LIBC } from '../../_lib/validation';
 
 interface WebhookArtifactInput {
   format: ArtifactFormat;
@@ -55,9 +56,6 @@ interface WebhookPayload {
   artifacts?: WebhookArtifactInput[];
 }
 
-const VALID_CATEGORIES = new Set(['apps', 'games', 'dev', 'cli']);
-const VALID_LIBC = new Set(['static', 'musl', 'glibc', 'appimage']);
-const VALID_ARCH = new Set(['x86_64', 'aarch64']);
 const SHA256_RE = /^[a-f0-9]{64}$/i;
 const BASE64_RE = /^[A-Za-z0-9+/=]{32,4096}$/;
 const DEFAULT_PACKAGER = 'binaries.cc <maintainers@binaries.cc>';
@@ -364,6 +362,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       )
     );
 
+    // Drop stale artifacts from a previous package version so pacman never pairs
+    // the new version in `packages` with leftover arch/format rows from an older release.
+    if (existingPkg && existingPkg.version !== pkg.version.trim()) {
+      statements.push(
+        env.DB.prepare(`DELETE FROM artifacts WHERE package_slug = ?`).bind(pkg.slug)
+      );
+    }
+
     for (const art of artifacts) {
       statements.push(
         env.DB.prepare(
@@ -431,12 +437,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   );
 
   await env.DB.batch(statements);
-
-  if (payload.status === 'success' && env.CF_DEPLOY_HOOK) {
-    context.waitUntil(
-      fetch(env.CF_DEPLOY_HOOK, { method: 'POST' }).catch(() => {})
-    );
-  }
 
   return jsonResponse({ ok: true, job_id: jobId, status: payload.status });
 };

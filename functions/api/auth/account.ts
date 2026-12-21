@@ -1,7 +1,11 @@
 import { clearSessionCookie, getSessionUser } from '../../_lib/auth';
 import { errorResponse, jsonResponse, type Env } from '../../_lib/env';
+import { assertSameOriginRequest } from '../../_lib/validation';
 
 export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
+  const csrfError = assertSameOriginRequest(request);
+  if (csrfError) return csrfError;
+
   if (!env.DB) {
     return errorResponse(503, 'Database binding unavailable');
   }

@@ -5,6 +5,7 @@ import {
   type PreferredDistro,
 } from '../../_lib/auth';
 import { errorResponse, isValidSlug, jsonResponse, type Env } from '../../_lib/env';
+import { assertSameOriginRequest } from '../../_lib/validation';
 
 interface PreferencesPatchBody {
   preferred_distro?: unknown;
@@ -14,6 +15,9 @@ interface PreferencesPatchBody {
 const MAX_SAVED_SLUGS = 100;
 
 export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
+  const csrfError = assertSameOriginRequest(request);
+  if (csrfError) return csrfError;
+
   if (!env.DB) {
     return errorResponse(503, 'Database binding unavailable');
   }

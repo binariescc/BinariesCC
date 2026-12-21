@@ -5,6 +5,14 @@ import {
   jsonResponse,
   type Env,
 } from '../../_lib/env';
+import {
+  VALID_ARCH,
+  VALID_CATEGORIES,
+  VALID_LIBC,
+  VERSION_RE,
+  isSafeIconUrl,
+  readTrimmed,
+} from '../../_lib/validation';
 
 interface PackageRow {
   slug: string;
@@ -28,6 +36,7 @@ interface PackageRow {
 interface ArtifactRow {
   package_slug: string;
   format: string;
+  arch: string;
   filename: string;
   size_bytes: number;
   sha256: string;
@@ -50,16 +59,6 @@ interface PackagePatchBody {
   clip_square?: unknown;
 }
 
-const VALID_CATEGORIES = new Set(['apps', 'games', 'dev', 'cli']);
-const VALID_ARCH = new Set(['x86_64', 'aarch64']);
-const VALID_LIBC = new Set(['glibc', 'musl', 'static', 'appimage']);
-const VERSION_RE = /^[0-9A-Za-z._+-]{1,48}$/;
-
-function readTrimmed(value: unknown, maxLen: number): string {
-  if (typeof value !== 'string') return '';
-  return value.trim().slice(0, maxLen);
-}
-
 function parseArchJson(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -71,17 +70,6 @@ function parseArchJson(raw: string): string[] {
     // fallback below
   }
   return ['x86_64'];
-}
-
-function isSafeIconUrl(raw: string): boolean {
-  if (!raw) return true;
-  if (raw.startsWith('/icons/')) return !raw.includes('..') && !raw.includes('\0');
-  try {
-    const parsed = new URL(raw);
-    return parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
@@ -97,9 +85,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
        ORDER BY updated_at DESC, slug ASC`
     ).all<PackageRow>(),
     env.DB.prepare(
-      `SELECT package_slug, format, filename, size_bytes, sha256, vk_doc, mirror_url
+      `SELECT package_slug, format, arch, filename, size_bytes, sha256, vk_doc, mirror_url
        FROM artifacts
-       ORDER BY package_slug ASC, format ASC`
+       ORDER BY package_slug ASC, format ASC, arch ASC`
     ).all<ArtifactRow>(),
   ]);
 
@@ -113,6 +101,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const packages = (pkgRes.results ?? []).map((row) => {
     const arts = (artifactsBySlug.get(row.slug) ?? []).map((a) => ({
       format: a.format,
+      arch: a.arch || 'x86_64',
       filename: a.filename,
       size_bytes: a.size_bytes,
       size: formatBytes(a.size_bytes),

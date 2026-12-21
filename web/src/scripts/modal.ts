@@ -457,6 +457,9 @@ export function createModalController(opts: ModalOptions): ModalController {
     }
 
     opts.feedback.showToast(`Скачивание ${item.name} v${item.version} (${item.size})`);
+    if (item.binaryUrl && item.binaryUrl.startsWith('https://')) {
+      window.location.assign(item.binaryUrl);
+    }
   });
 
   return {

@@ -2,6 +2,7 @@ import type { FeedbackController } from './clipboard';
 
 export interface AdminPackageArtifact {
   format: string;
+  arch?: string;
   filename: string;
   size_bytes: number;
   size: string;
@@ -499,14 +500,19 @@ export function createAdminPackagesController(
       const statsCluster = document.createElement('div');
       statsCluster.className = 'flex items-center gap-1.5';
 
+      const distinctArches = new Set(pkg.artifacts.map((a) => a.arch || 'x86_64'));
+      const showArchTag = distinctArches.size > 1;
+
       for (const art of pkg.artifacts) {
         const fmtPill = document.createElement('span');
         fmtPill.className = 'pill-badge mono-num';
         const backend = getArtifactStorageTag(art);
-        fmtPill.textContent = backend ? `${art.format} · ${backend.label}` : art.format;
+        const fmtLabel = showArchTag && art.arch ? `${art.format}/${art.arch}` : art.format;
+        fmtPill.textContent = backend ? `${fmtLabel} · ${backend.label}` : fmtLabel;
+        const archNote = art.arch ? ` [${art.arch}]` : '';
         fmtPill.title = backend
-          ? `${art.filename} (${art.size}) · ${backend.detail}`
-          : `${art.filename} (${art.size})`;
+          ? `${art.filename}${archNote} (${art.size}) · ${backend.detail}`
+          : `${art.filename}${archNote} (${art.size})`;
         statsCluster.append(fmtPill);
       }
 

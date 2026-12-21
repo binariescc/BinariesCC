@@ -26,6 +26,7 @@ interface GoogleUserInfo {
 interface ExistingUserRow {
   id: number;
   role: string;
+  email: string | null;
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -120,7 +121,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const nowIso = new Date().toISOString();
 
   const existing = await env.DB.prepare(
-    `SELECT id, role FROM users WHERE google_sub = ? LIMIT 1`
+    `SELECT id, role, email FROM users WHERE google_sub = ? LIMIT 1`
   )
     .bind(googleSub)
     .first<ExistingUserRow>();
@@ -128,12 +129,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   let userId: number;
   if (existing) {
     const nextRole = promoteAdmin ? 'admin' : existing.role === 'admin' ? 'admin' : 'user';
+    const nextEmail = emailVerified && email ? email : existing.email;
     await env.DB.prepare(
       `UPDATE users
        SET email = ?, display_name = ?, avatar_url = ?, role = ?, updated_at = ?
        WHERE id = ?`
     )
-      .bind(email, displayName, avatarUrl, nextRole, nowIso, existing.id)
+      .bind(nextEmail, displayName, avatarUrl, nextRole, nowIso, existing.id)
       .run();
     userId = existing.id;
   } else {

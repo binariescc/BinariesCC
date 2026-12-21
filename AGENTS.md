@@ -7,7 +7,7 @@
 
 ## 1. О проекте и стеке
 
-- **Назначение:** Zero-VPS каталог нативных Linux-бинарников, игр и инструментов разработки (`binaries.cc`) с админ-панелью публикации (`/admin`), OAuth2-авторизацией (Google + GitHub), хранилищем артефактов на **SourceForge FRS** (основной) + **VK Docs** (резерв) и динамически генерируемым GPG-подписанным (Ed25519) репозиторием Arch Linux (`pacman`).
+- **Назначение:** Zero-VPS каталог нативных Linux-бинарников, игр и инструментов разработки (`binaries.cc`) с админ-панелью публикации (`/admin`), OAuth2-авторизацией (Google + GitHub), хранилищем артефактов на **SourceForge FRS** (основной) + **Hugging Face Hub** (CDN-зеркало `binariescc/binaries`) + **VK Docs** (резерв), сборкой `.tar.zst` / `.pkg.tar.zst` / `.deb` / `.rpm` и динамически генерируемым GPG-подписанным (Ed25519) репозиторием Arch Linux (`pacman`).
 - **Деплой:** статическая сборка (`output: 'static'` в `web/astro.config.mjs`) → `web/dist/` + серверные **Cloudflare Pages Functions** (`functions/`) и база **Cloudflare D1** (`binariescc-db`, миграции `migrations/`). Деплой идёт строго через git push в `main` (автодеплой Cloudflare Pages из GitHub — ручной `wrangler pages deploy` запрещён).
 - **Жёсткий стек (менять запрещено):**
   - `astro` `^5.12.0` + `@astrojs/sitemap`
@@ -17,10 +17,11 @@
   - `@fontsource-variable/inter` `^5.3.2` (полный кириллический сабсет) + `@fontsource-variable/jetbrains-mono` `^5.2.5`
   - Cloudflare Pages Functions (`functions/` + `functions/tsconfig.json`) + Cloudflare D1 (`migrations/*.sql`)
   - `pnpm` workspace (`pnpm-workspace.yaml` → `packages: ['web']`)
-  - **Zero React / Zero Vue / Zero клиентских фреймворков.** Весь интерактив — чистый TypeScript поверх статического HTML (`~11.4 kB gzip` для `/`, `~15.0 kB gzip` для `/admin`, общий `spring` `~1.0 kB gzip`).
+  - **Zero React / Zero Vue / Zero клиентских фреймворков.** Весь интерактив — чистый TypeScript поверх статического HTML (`~11.6 kB gzip` для `/`, `~15.4 kB gzip` для `/admin`, общий `spring` `~1.0 kB gzip`).
 - **Язык UI:** строго русский (`<html lang="ru">`). Технические метаданные пакетов (`tagline`, `description`, `license`, имена пакетов) и CLI-команды — на английском; подписи интерфейса, `short_label`, тосты, заголовки и `aria-label` — на русском.
 - **Команды из корня репозитория:**
   - `pnpm dev` — локальный dev-сервер Astro
+  - `pnpm test` — юнит-тесты `node --test tests/*.test.mjs` (`pacman-db.ts`, `validation.ts`, 0 внешних зависимостей)
   - `pnpm check` — строгий `astro check` (`web/`) + `tsc -p functions/tsconfig.json --noEmit` (`functions/`)
   - `pnpm build` — production-сборка в `web/dist/`
   - `pnpm preview` — предпросмотр собранного `web/dist/`
@@ -56,7 +57,7 @@
 | `styles/tokens.css` | `@theme` (`--font-sans`, `--font-mono`, `--ease-out`, `--ease-spring-pill`, `--ease-spring-sheet`) + палитры dark (default) и light |
 | `styles/base.css` | `@layer base`: глобальное скрытие скроллбаров, сглаживание шрифтов, переходы темы, блокировка скролла под модалкой (`[data-modal-open="true"]`), `:focus-visible`; `@layer utilities`: `.mono-num` |
 | `styles/components.css` | `@layer components`: `.surface-tile`, `.surface-panel`, `.surface-float`, `.pill-search`, `.pill-btn-*`, `.pill-badge`, `.pill-radio-*`, `.field-input`, `.kbd-cap`, `.pill-tabs-list`, `.code-strip`, `.code-scroll-fade`, бэкдропы/дропдауны/поповер/модалка/тост |
-| `styles/motion.css` | `@layer components`: `.rail-active-pill`, `.rail-hover-pill`, `.reel-tooltip-*`, `.carousel-track`, `.tab-active-pill`, `.cmd-reel-*`, `.copy-roll-*`, `.cascade-enter`, `.brand-mark[data-pulse]`, cross-document `@view-transition` (`catalog-sheet`, `admin-sheet`, `legal-sheet` с `height: auto`, `legal-active-pill`) и `@media (prefers-reduced-motion: reduce)` |
+| `styles/motion.css` | `@layer components`: `.rail-active-pill`, `.rail-hover-pill`, `.reel-tooltip-*`, `.carousel-track`, `.tab-active-pill`, `.cmd-reel-*`, `.copy-roll-*`, `.cascade-enter`, `.brand-mark[data-pulse]`, нативный пружинный вход `.catalog-sheet` / `.admin-sheet` поверх `root`, cross-document `@view-transition` для статических правовых страниц (`legal-sheet` с `height: auto`, `legal-active-pill`) и `@media (prefers-reduced-motion: reduce)` |
 | **Лэйаут, страницы и Astro-компоненты** | |
 | `layouts/BaseLayout.astro` | HTML-оболочка (`lang="ru" data-theme="dark"`), `noindex`-поддержка, импорт `main.css`, inline-скрипт синхронного восстановления темы из `localStorage` до первого рендера (0 FOUC) |
 | `pages/index.astro` | Тонкая сборка витрины (`apps`, `games`, `devcli`, `repos`, `#empty-state`, футер правовых страниц) и запуск `initApp()` |
@@ -84,21 +85,27 @@
 | `scripts/modal.ts` | `createModalController()`: FLIP-морф карточки в диалог (открытие и возврат в `sourceEl`), пружинная пилюля табов, одометр команды, зеркала, копирование, возврат фокуса |
 | `scripts/navigation.ts` | `createNavigationController()`: активный кружок rail со squash-and-stretch, пружинная смена разделов + title-reel, фильтрация секций, каскад тайлов и `См. все` |
 | `scripts/app.ts` | Тонкий оркестратор (`~127` строк): связывает контроллеры витрины, глобальные хоткеи (`⌘K`, `⌘1`…`⌘6`, послойный `Escape`), `resize` и `syncLiveCatalog()` |
-| `scripts/admin.ts`, `admin-packages.ts`, `admin-users.ts`, `gdrive-upload.ts` | Контроллеры `/admin`: публикация через Google Drive чанками → GitHub Actions, live-превью карточки, управление пакетами (с бейджами `SF`/`VK` и инлайн-редактированием) и пользователями/ролями |
-| **Backend: Cloudflare Pages Functions & D1 (`functions/`, `migrations/`)** | |
-| `functions/_lib/env.ts`, `auth.ts`, `crypto.ts`, `vk.ts`, `pacman-db.ts` | Типы окружения `Env`, OAuth2 state/сессии (`bcc_session`), HMAC-SHA256 webhook, VK Docs `getById` резолвер, чистый генератор Arch `binariescc.db` / `binariescc.files` на лету из D1 |
+| `scripts/admin.ts` | Тонкий оркестратор `/admin` (`~465` строк): табы, форма публикации, общий хелпер `createSlidingPill()` и связка контроллеров |
+| `scripts/admin-preview.ts` | Live-превью карточки пакета (`tile` / `game row`) с безопасным фолбэком иконки и `formatHumanBytes` |
+| `scripts/admin-upload.ts` | Drag-n-drop, чанковая загрузка в буфер Google Drive и автоизвлечение метаданных из имени файла |
+| `scripts/admin-jobs.ts` | Журнал сборок `build_jobs`, demand-driven поллинг и автопауза по `visibilitychange` |
+| `scripts/admin-packages.ts`, `admin-users.ts`, `gdrive-upload.ts` | Управление пакетами (бейджи `SF`/`HF`/`VK`, мультиарх-пилюли и инлайн-редактирование), пользователями/ролями и Drive-клиент |
+| **Backend: Cloudflare Pages Functions, D1 и тесты (`functions/`, `migrations/`, `tests/`)** | |
+| `functions/_lib/env.ts`, `auth.ts`, `crypto.ts`, `vk.ts`, `pacman-db.ts`, `validation.ts` | Типы окружения `Env`, OAuth2 state/сессии (`bcc_session`), HMAC-SHA256 webhook, VK Docs `getById` резолвер, генератор Arch `binariescc.db` / `binariescc.files` из D1, единые валидаторы и CSRF-гард `assertSameOriginRequest` |
 | `functions/api/catalog.ts` | Публичный JSON каталога из D1 (`packages` + `artifacts`) |
-| `functions/api/auth/*` | Google OAuth2, GitHub OAuth2, `me`, `preferences`, `logout`, `account` (удаление аккаунта) |
-| `functions/api/admin/*` | `_middleware.ts` (проверка роли `admin` / `X-Admin-Secret`), `publish.ts`, `upload/init.ts`, `jobs.ts`, `packages.ts`, `users.ts` |
-| `functions/api/internal/webhook.ts` | HMAC-подписанный коллбэк от `binariescc-builder`: запись метаданных, артефактов (`mirror_url` / `vk_doc`), PGP-подписей и статусов сборок в D1 |
-| `functions/dl/[slug]/[format].ts` | Публичный редирект скачивания: **приоритет `mirror_url` (SourceForge FRS) → fallback `vk_doc` (VK Docs)** + инкремент `downloads_count` |
-| `functions/repo/arch/[arch]/[file].ts` | Динамический Arch `pacman` репозиторий: отдаёт `binariescc.db`, `.files`, `.pkg.tar.zst` (302 → SourceForge / VK) и `.pkg.tar.zst.sig` (detached Ed25519 из D1) |
+| `functions/api/auth/*` | Google OAuth2, GitHub OAuth2, `me`, `preferences`, `logout`, `account` (удаление аккаунта; все мутации под `assertSameOriginRequest`) |
+| `functions/api/admin/*` | `_middleware.ts` (проверка роли `admin` / `X-Admin-Secret` + CSRF `assertSameOriginRequest`), `publish.ts`, `upload/init.ts`, `jobs.ts`, `packages.ts`, `users.ts` |
+| `functions/api/internal/webhook.ts` | HMAC-подписанный коллбэк от `binariescc-builder`: запись метаданных, артефактов (`mirror_url` / `vk_doc`), очистка устаревших артефактов при смене версии, PGP-подписи и статусы сборок в D1 |
+| `functions/dl/[slug]/[format].ts` | Публичный редирект скачивания: **приоритет `mirror_url` (SourceForge FRS / Hugging Face Hub) → fallback `vk_doc` (VK Docs)** + инкремент `downloads_count` |
+| `functions/repo/arch/[arch]/[file].ts` | Динамический Arch `pacman` репозиторий: отдаёт `binariescc.db`, `.files`, `.pkg.tar.zst` (302 → SourceForge / HF / VK) и `.pkg.tar.zst.sig` (detached Ed25519 из D1) |
 | `migrations/0001_init.sql`…`0003_pacman_repo.sql` | Схема D1: `packages`, `artifacts` (`vk_doc`, `mirror_url`, `pgp_sig_b64`, `pkgrel`, метаданные pacman), `build_jobs`, `users`, `sessions` |
+| `tests/pacman-db.test.mjs`, `tests/validation.test.mjs` | Встроенные `node:test` юнит-тесты генератора Arch repo tar.gz, валидаторов и CSRF-гарда |
 
 ### Правила против деградации кода
-- **Один файл — одна зона ответственности.** Не превращай `pages/index.astro`, `pages/admin.astro` или `scripts/app.ts` в god-файлы. Новая подсистема = новый сфокусированный компонент/контроллер.
+- **Один файл — одна зона ответственности.** Не превращай `pages/index.astro`, `pages/admin.astro`, `scripts/app.ts` или `scripts/admin.ts` в god-файлы. Новая подсистема = новый сфокусированный компонент/контроллер.
 - **Единый источник правды (никаких дублей):**
   - Поиск и в дропдауне (`search.ts`), и в фильтрации сетки (`navigation.ts`) обязан вызывать `matchesCatalogQuery()` из `lib/catalog.ts`.
+  - Валидация метаданных пакетов и CSRF-проверка cookie-мутаций живут только в `functions/_lib/validation.ts`.
   - Пресеты локальных иконок живут только в `APP_ICON_KINDS` / `APP_ICON_META` (`lib/icons.ts`), список пакетников — только в `PACKAGE_MANAGERS` (`data/repos.ts`), табы модалки — только в `INSTALL_TABS` (`lib/catalog.ts`).
   - Любая кнопка копирования использует `<CopyButton />` (не дублируй разметку `.copy-roll-*`).
 - **Чистый каскад Tailwind CSS 4:** все компонентные классы (`components.css`, `motion.css`) обязаны находиться внутри `@layer components`, чтобы утилиты Tailwind (`text-[var(--link-accent)]`, `bg-transparent`, `data-[active=true]:bg-[var(--primary)]`) переопределяли их без `!important`. Единственное допустимое `!important` — сброс `transform: none !important` в `@media (prefers-reduced-motion: reduce)`.
@@ -219,11 +226,11 @@
 
 ## 6. Как опубликовать новое приложение / пакет
 
-Публикация идёт динамически через `/admin` → `binariescc-builder` (GitHub Actions) → SourceForge FRS (основной) / VK Docs (резерв) → HMAC webhook → D1:
+Публикация идёт динамически через `/admin` → `binariescc-builder` (GitHub Actions) → SourceForge FRS (основной) / Hugging Face Hub (зеркало) / VK Docs (резерв) → HMAC webhook → D1:
 
 1. **Иконка (опционально локальный пресет):** официальный SVG/PNG в `web/public/icons/<slug>.(svg|png)` с записью в `web/src/lib/icons.ts` — либо прямая HTTPS-ссылка в поле `icon_url` при публикации. Для квадратных иконок включай `clip_square`.
 2. **Публикация в `/admin`:** загрузи архив (`.tar.zst`, `.tar.gz`, `.tar.xz`, `.zip`, `.AppImage` — чанками в буфер Google Drive) или укажи прямую HTTPS-ссылку релиза, заполни метаданные (`slug`, `name`, `version`, `category`, `short_label`, `tagline`, `description`, `license`, `arch`, `libc`).
-3. **Автосборка и подпись:** `binariescc-builder` перепаковывает исходник в `.tar.zst` и Arch `.pkg.tar.zst` (с Ed25519 PGP-подписью), заливает в SourceForge FRS (`/home/frs/project/binariescc/<slug>/<version>/`, при сбое — в VK Docs) и обновляет D1 через `/api/internal/webhook`.
+3. **Автосборка и подпись:** `binariescc-builder` перепаковывает исходник в `.tar.zst`, Arch `.pkg.tar.zst` (с Ed25519 PGP-подписью), `.deb` и `.rpm`, заливает в SourceForge FRS (`/home/frs/project/binariescc/<slug>/<version>/`, при сбое — в VK Docs) + Hugging Face Hub (`binariescc/binaries`) и обновляет D1 через `/api/internal/webhook`.
 4. **Мгновенная доступность:** пакет сразу появляется на витрине (`/` через `/api/catalog`), по прямой ссылке `/dl/<slug>/<format>` и в Arch-репозитории `/repo/arch/<arch>/binariescc.db`.
 
 ---
@@ -232,8 +239,8 @@
 
 Перед коммитом обязательно проверь все пункты:
 
-1. **Типы и функции:** `pnpm check` (`astro check` + `tsc -p functions/tsconfig.json --noEmit`) → **0 errors / 0 warnings / 0 hints**.
-2. **Production-сборка:** `pnpm build` проходит без ошибок и предупреждений; проверь размер клиентского JS-чанка `/` в `web/dist/_astro/` (держи лёгким, ориентир **< 12 kB gzip**; текущий эталон `~11.4 kB gzip`).
+1. **Тесты, типы и функции:** `pnpm test` (`node --test tests/*.test.mjs` → 0 failed) и `pnpm check` (`astro check` + `tsc -p functions/tsconfig.json --noEmit` → **0 errors / 0 warnings / 0 hints**).
+2. **Production-сборка:** `pnpm build` проходит без ошибок и предупреждений; проверь размер клиентского JS-чанка `/` в `web/dist/_astro/` (держи лёгким, ориентир **< 12 kB gzip**; текущий эталон `~11.6 kB gzip`).
 3. **Кириллические шрифты:** в `web/dist/_astro/` присутствуют `inter-cyrillic-*.woff2` и `jetbrains-mono-cyrillic-*.woff2`.
 4. **Запрещённые паттерны и мёртвый код:**
    ```bash

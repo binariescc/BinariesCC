@@ -1,9 +1,13 @@
 import { getSessionUser, isLocalhostRequest } from '../../_lib/auth';
 import { constantTimeEqualStrings } from '../../_lib/crypto';
 import { jsonResponse, type Env } from '../../_lib/env';
+import { assertSameOriginRequest } from '../../_lib/validation';
 
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
+
+  const csrfError = assertSameOriginRequest(request);
+  if (csrfError) return csrfError;
 
   // Primary path: OAuth session cookie in D1 (Google or GitHub) with role check
   const user = await getSessionUser(request, env);

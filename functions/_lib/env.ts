@@ -6,7 +6,6 @@ export interface Env {
   DB: D1Database;
   VK_TOKEN?: string;
   WEBHOOK_SECRET?: string;
-  CF_DEPLOY_HOOK?: string;
   ADMIN_EMAILS?: string;
   ADMIN_GITHUB_LOGINS?: string;
   ADMIN_SECRET?: string;

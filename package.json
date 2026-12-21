@@ -1,12 +1,14 @@
 {
   "name": "binaries-cc",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "preview": "pnpm --filter web preview",
     "check": "pnpm --filter web check && pnpm run check:functions",
-    "check:functions": "tsc -p functions/tsconfig.json --noEmit"
+    "check:functions": "tsc -p functions/tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

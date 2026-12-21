@@ -49,13 +49,24 @@ function encodeTarHeader(entry: TarEntry): Uint8Array {
   if (nameBytes.length <= 100) {
     header.set(nameBytes, 0);
   } else {
-    // Split POSIX ustar path into prefix (<=155) and name (<=100) at a slash boundary
-    const splitIdx = entry.name.lastIndexOf('/', 155);
-    if (splitIdx <= 0 || entry.name.length - splitIdx - 1 > 100) {
+    // Split POSIX ustar path into prefix (<=155) and non-empty name (<=100) at a slash boundary.
+    // For trailing-slash directory entries, search before the final slash so `name` is never empty.
+    const maxSearchIdx = entry.name.endsWith('/')
+      ? Math.min(155, entry.name.length - 2)
+      : 155;
+    const splitIdx = entry.name.lastIndexOf('/', maxSearchIdx);
+    const tail = splitIdx > 0 ? entry.name.slice(splitIdx + 1) : '';
+    const head = splitIdx > 0 ? entry.name.slice(0, splitIdx) : '';
+    if (
+      splitIdx <= 0 ||
+      tail.length === 0 ||
+      encoder.encode(head).length > 155 ||
+      encoder.encode(tail).length > 100
+    ) {
       throw new Error(`Tar entry path too long for ustar: ${entry.name}`);
     }
-    writeAscii(header, 345, entry.name.slice(0, splitIdx), 155);
-    writeAscii(header, 0, entry.name.slice(splitIdx + 1), 100);
+    writeAscii(header, 345, head, 155);
+    writeAscii(header, 0, tail, 100);
   }
 
   const mode = entry.type === 'dir' ? 0o755 : 0o644;

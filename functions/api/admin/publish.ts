@@ -1,13 +1,17 @@
 import { errorResponse, isValidSlug, jsonResponse, type Env } from '../../_lib/env';
-
-const VALID_CATEGORIES = new Set(['apps', 'games', 'dev', 'cli']);
-const VALID_ARCH = new Set(['x86_64', 'aarch64']);
-const VALID_LIBC = new Set(['glibc', 'musl', 'static', 'appimage']);
-const VALID_SOURCE_TYPES = new Set(['gdrive', 'url']);
-const VERSION_RE = /^[0-9A-Za-z._+-]{1,48}$/;
-const GDRIVE_ID_RE = /^[A-Za-z0-9_-]{10,128}$/;
-const INSTALL_DIR_RE = /^\/opt(?:\/[A-Za-z0-9._-]+)+$/;
-const ARCH_DEPS_RE = /^[A-Za-z0-9._+@-]+(?: +[A-Za-z0-9._+@-]+)*$/;
+import {
+  ARCH_DEPS_RE,
+  GDRIVE_ID_RE,
+  VALID_ARCH,
+  VALID_CATEGORIES,
+  VALID_LIBC,
+  VERSION_RE,
+  isCleanOptInstallDir,
+  isSafeHttpsUrl,
+  isSafeIconUrl,
+  isValidDepsJson,
+  readTrimmed,
+} from '../../_lib/validation';
 
 interface PublishBody {
   slug?: unknown;
@@ -29,54 +33,7 @@ interface PublishBody {
   arch_deps?: unknown;
 }
 
-function readTrimmed(value: unknown, maxLen: number): string {
-  if (typeof value !== 'string') return '';
-  return value.trim().slice(0, maxLen);
-}
-
-function isSafeHttpsUrl(raw: string): boolean {
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '[::1]' ||
-      host.endsWith('.local') ||
-      /^10\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^169\.254\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isValidDepsJson(raw: string): boolean {
-  if (!raw) return true;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.every((item) => typeof item === 'string' && item.trim().length > 0);
-    }
-    if (parsed && typeof parsed === 'object') {
-      return Object.values(parsed as Record<string, unknown>).every(
-        (val) =>
-          Array.isArray(val) &&
-          val.every((item) => typeof item === 'string' && item.trim().length > 0)
-      );
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
+const VALID_SOURCE_TYPES = new Set(['gdrive', 'url']);
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.DB) {
@@ -148,14 +105,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!isValidDepsJson(depsJson)) {
     return errorResponse(400, 'deps_json must be a valid JSON array of strings or object of string arrays');
   }
-  if (iconUrl && !iconUrl.startsWith('/icons/') && !isSafeHttpsUrl(iconUrl)) {
+  if (iconUrl && !isSafeIconUrl(iconUrl)) {
     return errorResponse(400, 'icon_url must start with /icons/ or https://');
   }
-  if (
-    installDir &&
-    (!INSTALL_DIR_RE.test(installDir) ||
-      installDir.split('/').some((seg) => seg === '.' || seg === '..'))
-  ) {
+  if (!isCleanOptInstallDir(installDir)) {
     return errorResponse(400, 'install_dir must be an absolute path under /opt with clean segments');
   }
   if (archDeps && !ARCH_DEPS_RE.test(archDeps)) {
