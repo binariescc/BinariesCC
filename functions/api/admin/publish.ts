@@ -6,6 +6,8 @@ const VALID_LIBC = new Set(['glibc', 'musl', 'static', 'appimage']);
 const VALID_SOURCE_TYPES = new Set(['gdrive', 'url']);
 const VERSION_RE = /^[0-9A-Za-z._+-]{1,48}$/;
 const GDRIVE_ID_RE = /^[A-Za-z0-9_-]{10,128}$/;
+const INSTALL_DIR_RE = /^\/opt(?:\/[A-Za-z0-9._-]+)+$/;
+const ARCH_DEPS_RE = /^[A-Za-z0-9._+@-]+(?: +[A-Za-z0-9._+@-]+)*$/;
 
 interface PublishBody {
   slug?: unknown;
@@ -23,6 +25,8 @@ interface PublishBody {
   bin_path?: unknown;
   deps_json?: unknown;
   icon_url?: unknown;
+  install_dir?: unknown;
+  arch_deps?: unknown;
 }
 
 function readTrimmed(value: unknown, maxLen: number): string {
@@ -104,6 +108,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const binPath = readTrimmed(body.bin_path, 256);
   const depsJson = readTrimmed(body.deps_json, 2048);
   const iconUrl = readTrimmed(body.icon_url, 512);
+  const installDir = readTrimmed(body.install_dir, 256);
+  const archDeps = readTrimmed(body.arch_deps, 256);
 
   if (!isValidSlug(slug)) {
     return errorResponse(400, 'Invalid slug: lowercase letters, digits, and hyphens only');
@@ -144,6 +150,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
   if (iconUrl && !iconUrl.startsWith('/icons/') && !isSafeHttpsUrl(iconUrl)) {
     return errorResponse(400, 'icon_url must start with /icons/ or https://');
+  }
+  if (installDir && !INSTALL_DIR_RE.test(installDir)) {
+    return errorResponse(400, 'install_dir must be an absolute path under /opt with clean segments');
+  }
+  if (archDeps && !ARCH_DEPS_RE.test(archDeps)) {
+    return errorResponse(400, 'arch_deps must be space-separated package names');
   }
 
   // Auto-increment Arch pkgrel when rebuilding the exact same (slug, version, arch)
@@ -194,6 +206,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       bin_path: binPath,
       deps_json: depsJson,
       icon_url: iconUrl,
+      install_dir: installDir,
+      arch_deps: archDeps,
     },
   };
 

@@ -329,6 +329,8 @@ export function initAdmin(): void {
       if (fieldIconUrl) fieldIconUrl.value = pkg.icon_url;
       if (fieldBinPath) fieldBinPath.value = '';
       if (fieldDepsJson) fieldDepsJson.value = '';
+      if (fieldInstallDir) fieldInstallDir.value = '';
+      if (fieldArchDeps) fieldArchDeps.value = '';
       if (fieldSourceUrl) fieldSourceUrl.value = '';
       setRadioValue('category', pkg.category);
       setRadioValue('arch', pkg.arch[0] || 'x86_64');
@@ -574,6 +576,8 @@ export function initAdmin(): void {
   const fieldBinPath = document.getElementById('field-bin-path') as HTMLInputElement | null;
   const fieldDepsJson = document.getElementById('field-deps-json') as HTMLInputElement | null;
   const fieldIconUrl = document.getElementById('field-icon-url') as HTMLInputElement | null;
+  const fieldInstallDir = document.getElementById('field-install-dir') as HTMLInputElement | null;
+  const fieldArchDeps = document.getElementById('field-arch-deps') as HTMLInputElement | null;
   [fieldName, fieldVersion, fieldShortLabel, fieldIconUrl].forEach((input) => {
     input?.addEventListener('input', updateCardPreview);
   });
@@ -1026,6 +1030,8 @@ export function initAdmin(): void {
     const binPath = (fieldBinPath?.value || '').trim();
     const depsJson = (fieldDepsJson?.value || '').trim();
     const iconUrl = (fieldIconUrl?.value || '').trim();
+    const installDir = (fieldInstallDir?.value || '').trim();
+    const archDeps = (fieldArchDeps?.value || '').trim();
 
     let sourceRef = '';
     if (activeMode === 'gdrive') {
@@ -1079,6 +1085,18 @@ export function initAdmin(): void {
       return;
     }
 
+    if (installDir && !/^\/opt(?:\/[A-Za-z0-9._-]+)+$/.test(installDir)) {
+      showFormError('install_dir должен быть путём вида /opt/my-app (без ..).');
+      fieldInstallDir?.focus();
+      return;
+    }
+
+    if (archDeps && !/^[A-Za-z0-9._+@-]+(?: +[A-Za-z0-9._+@-]+)*$/.test(archDeps)) {
+      showFormError('arch_deps — имена пакетов через пробел (например: python3).');
+      fieldArchDeps?.focus();
+      return;
+    }
+
     if (depsJson) {
       try {
         JSON.parse(depsJson);
@@ -1117,6 +1135,8 @@ export function initAdmin(): void {
           bin_path: binPath,
           deps_json: depsJson,
           icon_url: iconUrl,
+          install_dir: installDir,
+          arch_deps: archDeps,
         }),
       });
 

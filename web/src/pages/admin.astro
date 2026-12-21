@@ -577,6 +577,32 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
 
               <label class="flex flex-col gap-1.5">
                 <span class="text-[12px] font-medium text-[var(--muted-foreground)]">
+                  Каталог установки (<span class="mono-num">install_dir</span>)
+                </span>
+                <input
+                  id="field-install-dir"
+                  name="install_dir"
+                  type="text"
+                  placeholder="/opt/my-app (оставьте пустым для автолэйаута)"
+                  class="field-input mono-num h-9 bg-[var(--surface)] px-3 text-[12.5px]"
+                />
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[12px] font-medium text-[var(--muted-foreground)]">
+                  Arch-зависимости (<span class="mono-num">arch_deps</span>)
+                </span>
+                <input
+                  id="field-arch-deps"
+                  name="arch_deps"
+                  type="text"
+                  placeholder="python3 (переопределяет автоподбор)"
+                  class="field-input mono-num h-9 bg-[var(--surface)] px-3 text-[12.5px]"
+                />
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[12px] font-medium text-[var(--muted-foreground)]">
                   Иконка пакета (<span class="mono-num">icon_url</span>)
                 </span>
                 <input
