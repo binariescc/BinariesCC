@@ -5,7 +5,7 @@ export type CatalogArch = 'x86_64' | 'aarch64';
 export type CatalogLibc = 'static' | 'musl' | 'glibc' | 'appimage';
 export type RailSection = 'all' | 'apps' | 'games' | 'devcli' | 'repos' | 'saved';
 export type InstallTab = 'binary' | PackageManager;
-export type ArtifactFormat = 'tarball' | 'arch' | 'deb' | 'rpm';
+export type ArtifactFormat = 'tarball' | 'arch' | 'deb' | 'rpm' | 'apk';
 
 export const INSTALL_TABS: readonly InstallTab[] = ['binary', ...PACKAGE_MANAGERS];
 
@@ -70,6 +70,7 @@ export function getArtifactForTab(
   if (tab === 'pacman') return artifacts.arch ?? null;
   if (tab === 'apt') return artifacts.deb ?? null;
   if (tab === 'dnf') return artifacts.rpm ?? null;
+  if (tab === 'apk') return artifacts.apk ?? null;
   return null;
 }
 
@@ -83,6 +84,7 @@ export function getDownloadArtifact(
     item.artifacts?.arch ??
     item.artifacts?.deb ??
     item.artifacts?.rpm ??
+    item.artifacts?.apk ??
     null
   );
 }
@@ -98,8 +100,9 @@ export function getInstallCommand(
       : `https://binaries.cc${artifact.url}`;
     if (tab === 'binary') return `curl -fsSL ${absUrl} -o ${artifact.filename}`;
     if (tab === 'pacman') return `sudo pacman -S binariescc/${item.slug}`;
-    if (tab === 'apt') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo apt install ./${artifact.filename}`;
-    if (tab === 'dnf') return `curl -fsSL ${absUrl} -o ${artifact.filename} && sudo dnf install ./${artifact.filename}`;
+    if (tab === 'apt') return `sudo apt install ${item.slug}`;
+    if (tab === 'dnf') return `sudo dnf install ${item.slug}`;
+    if (tab === 'apk') return `sudo apk add ${item.slug}`;
   }
   return tab === 'binary' ? `curl -fsSLO ${item.binaryUrl}` : item.repos[tab];
 }

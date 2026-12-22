@@ -7,7 +7,7 @@
 
 ## 1. О проекте и стеке
 
-- **Назначение:** Zero-VPS каталог нативных Linux-бинарников, игр и инструментов разработки (`binaries.cc`) с админ-панелью публикации (`/admin`), OAuth2-авторизацией (Google + GitHub), хранилищем артефактов на **SourceForge FRS** (основной) + **Hugging Face Hub** (CDN-зеркало `binariescc/binaries`) + **VK Docs** (резерв), сборкой `.tar.zst` / `.pkg.tar.zst` / `.deb` / `.rpm` и динамически генерируемым GPG-подписанным (Ed25519) репозиторием Arch Linux (`pacman`).
+- **Назначение:** Zero-VPS каталог нативных Linux-бинарников, игр и инструментов разработки (`binaries.cc`) с админ-панелью публикации (`/admin`), OAuth2-авторизацией (Google + GitHub), хранилищем артефактов на **Hugging Face Hub** (основной CDN `binariescc/binaries`, опциональное зеркало SourceForge FRS), сборкой `.tar.zst` / `.pkg.tar.zst` / `.deb` / `.rpm` / `.apk` и динамически генерируемыми подписанными репозиториями **Arch (`pacman`)**, **Debian/Ubuntu (`apt`)**, **Fedora/RHEL (`dnf`)** и **Alpine (`apk`)**.
 - **Деплой:** статическая сборка (`output: 'static'` в `web/astro.config.mjs`) → `web/dist/` + серверные **Cloudflare Pages Functions** (`functions/`) и база **Cloudflare D1** (`binariescc-db`, миграции `migrations/`). Деплой идёт строго через git push в `main` (автодеплой Cloudflare Pages из GitHub — ручной `wrangler pages deploy` запрещён).
 - **Жёсткий стек (менять запрещено):**
   - `astro` `^5.12.0` + `@astrojs/sitemap`
@@ -91,15 +91,18 @@
 | `scripts/admin-jobs.ts` | Журнал сборок `build_jobs`, demand-driven поллинг и автопауза по `visibilitychange` |
 | `scripts/admin-packages.ts`, `admin-users.ts`, `gdrive-upload.ts` | Управление пакетами (бейджи `SF`/`HF`/`VK`, мультиарх-пилюли и инлайн-редактирование), пользователями/ролями и Drive-клиент |
 | **Backend: Cloudflare Pages Functions, D1 и тесты (`functions/`, `migrations/`, `tests/`)** | |
-| `functions/_lib/env.ts`, `auth.ts`, `crypto.ts`, `vk.ts`, `pacman-db.ts`, `validation.ts` | Типы окружения `Env`, OAuth2 state/сессии (`bcc_session`), HMAC-SHA256 webhook, VK Docs `getById` резолвер, генератор Arch `binariescc.db` / `binariescc.files` из D1, единые валидаторы и CSRF-гард `assertSameOriginRequest` |
+| `functions/_lib/env.ts`, `auth.ts`, `crypto.ts`, `vk.ts`, `validation.ts`, `tar-gzip.ts`, `openpgp.ts`, `repo-download.ts`, `pacman-db.ts`, `apt-repo.ts`, `rpm-repo.ts`, `apk-repo.ts` | Типы окружения `Env`, OAuth2 state/сессии (`bcc_session`), HMAC-SHA256 webhook, единые валидаторы и CSRF `assertSameOriginRequest`, нативный WebCrypto OpenPGP Ed25519 подписант, генераторы индексов `pacman` / `apt` / `dnf` / `apk` из D1 (0 зависимостей) |
 | `functions/api/catalog.ts` | Публичный JSON каталога из D1 (`packages` + `artifacts`) |
 | `functions/api/auth/*` | Google OAuth2, GitHub OAuth2, `me`, `preferences`, `logout`, `account` (удаление аккаунта; все мутации под `assertSameOriginRequest`) |
 | `functions/api/admin/*` | `_middleware.ts` (проверка роли `admin` / `X-Admin-Secret` + CSRF `assertSameOriginRequest`), `publish.ts`, `upload/init.ts`, `jobs.ts`, `packages.ts`, `users.ts` |
-| `functions/api/internal/webhook.ts` | HMAC-подписанный коллбэк от `binariescc-builder`: запись метаданных, артефактов (`mirror_url` / `vk_doc`), очистка устаревших артефактов при смене версии, PGP-подписи и статусы сборок в D1 |
-| `functions/dl/[slug]/[format].ts` | Публичный редирект скачивания: **приоритет `mirror_url` (SourceForge FRS / Hugging Face Hub) → fallback `vk_doc` (VK Docs)** + инкремент `downloads_count` |
-| `functions/repo/arch/[arch]/[file].ts` | Динамический Arch `pacman` репозиторий: отдаёт `binariescc.db`, `.files`, `.pkg.tar.zst` (302 → SourceForge / HF / VK) и `.pkg.tar.zst.sig` (detached Ed25519 из D1) |
-| `migrations/0001_init.sql`…`0003_pacman_repo.sql` | Схема D1: `packages`, `artifacts` (`vk_doc`, `mirror_url`, `pgp_sig_b64`, `pkgrel`, метаданные pacman), `build_jobs`, `users`, `sessions` |
-| `tests/pacman-db.test.mjs`, `tests/validation.test.mjs` | Встроенные `node:test` юнит-тесты генератора Arch repo tar.gz, валидаторов и CSRF-гарда |
+| `functions/api/internal/webhook.ts` | HMAC-подписанный коллбэк от `binariescc-builder`: запись метаданных, артефактов (`mirror_url`, `repo_meta_json`), очистка устаревших артефактов при смене версии, PGP-подписи и статусы сборок в D1 |
+| `functions/dl/[slug]/[format].ts` | Публичный редирект скачивания (`.tar.zst`, `.pkg.tar.zst`, `.deb`, `.rpm`, `.apk`): приоритет `mirror_url` (Hugging Face Hub CDN) + инкремент `downloads_count` |
+| `functions/repo/arch/[arch]/[file].ts` | Динамический Arch `pacman` репозиторий: `binariescc.db`, `.files`, `.pkg.tar.zst` (302 → CDN) и `.sig` (detached Ed25519) |
+| `functions/repo/apt/[[path]].ts` | Динамический Debian/Ubuntu APT репозиторий: подписанный `InRelease` / `Release.gpg`, `Packages[.gz]`, `by-hash`, `pool/main/<slug>/<file>.deb` |
+| `functions/repo/rpm/[[path]].ts` | Динамический Fedora/RHEL DNF репозиторий: `binariescc.repo`, `repomd.xml` + `repomd.xml.asc`, `primary.xml.gz`, `packages/<file>.rpm` |
+| `functions/repo/apk/[arch]/[file].ts` | Динамический Alpine APK репозиторий: RSA-4096 подписанный `APKINDEX.tar.gz` (2 gzip-потока `abuild-tar --cut`) и `<slug>-<ver>.apk` |
+| `migrations/0001_init.sql`…`0004_multi_distro_repos.sql` | Схема D1: `packages`, `artifacts` (`tarball`/`arch`/`deb`/`rpm`/`apk`, `repo_meta_json`, `pgp_sig_b64`, `pkgrel`, `mirror_url`), `build_jobs`, `users`, `sessions` |
+| `tests/pacman-db.test.mjs`, `tests/validation.test.mjs`, `tests/multi-distro-repos.test.mjs` | Встроенные `node:test` юнит-тесты генераторов Arch/APT/DNF/APK (с реальной проверкой `gpg --verify` и `openssl dgst`), валидаторов и CSRF-гарда |
 
 ### Правила против деградации кода
 - **Один файл — одна зона ответственности.** Не превращай `pages/index.astro`, `pages/admin.astro`, `scripts/app.ts` или `scripts/admin.ts` в god-файлы. Новая подсистема = новый сфокусированный компонент/контроллер.
@@ -226,12 +229,12 @@
 
 ## 6. Как опубликовать новое приложение / пакет
 
-Публикация идёт динамически через `/admin` → `binariescc-builder` (GitHub Actions) → SourceForge FRS (основной) / Hugging Face Hub (зеркало) / VK Docs (резерв) → HMAC webhook → D1:
+Публикация идёт динамически через `/admin` → `binariescc-builder` (GitHub Actions) → Hugging Face Hub CDN (`binariescc/binaries`, опционально SourceForge FRS) → HMAC webhook → D1:
 
 1. **Иконка (опционально локальный пресет):** официальный SVG/PNG в `web/public/icons/<slug>.(svg|png)` с записью в `web/src/lib/icons.ts` — либо прямая HTTPS-ссылка в поле `icon_url` при публикации. Для квадратных иконок включай `clip_square`.
-2. **Публикация в `/admin`:** загрузи архив (`.tar.zst`, `.tar.gz`, `.tar.xz`, `.zip`, `.AppImage` — чанками в буфер Google Drive) или укажи прямую HTTPS-ссылку релиза, заполни метаданные (`slug`, `name`, `version`, `category`, `short_label`, `tagline`, `description`, `license`, `arch`, `libc`).
-3. **Автосборка и подпись:** `binariescc-builder` перепаковывает исходник в `.tar.zst`, Arch `.pkg.tar.zst` (с Ed25519 PGP-подписью), `.deb` и `.rpm`, заливает в SourceForge FRS (`/home/frs/project/binariescc/<slug>/<version>/`, при сбое — в VK Docs) + Hugging Face Hub (`binariescc/binaries`) и обновляет D1 через `/api/internal/webhook`.
-4. **Мгновенная доступность:** пакет сразу появляется на витрине (`/` через `/api/catalog`), по прямой ссылке `/dl/<slug>/<format>` и в Arch-репозитории `/repo/arch/<arch>/binariescc.db`.
+2. **Публикация в `/admin`:** загрузи архив (`.tar.zst`, `.tar.gz`, `.tar.xz`, `.zip`, `.AppImage` — чанками в буфер Google Drive) или укажи прямую HTTPS-ссылку релиза, заполни метаданные (`slug`, `name`, `version`, `category`, `short_label`, `tagline`, `description`, `license`, `arch`, `libc`). Опциональные хуки `.binariescc/{postinstall,postremove}.sh` внутри архива автоматически оборачиваются под жизненный цикл каждого дистрибутива.
+3. **Автосборка и подпись:** `binariescc-builder` перепаковывает исходник в `.tar.zst`, Arch `.pkg.tar.zst` (Ed25519 `.sig`), Debian `.deb`, Fedora `.rpm` (Ed25519 подпись) и Alpine `.apk` (RSA-4096 подпись + `Q1...` control checksum), одним атомарным коммитом заливает на Hugging Face Hub (`binariescc/binaries`) и обновляет D1 через `/api/internal/webhook`.
+4. **Мгновенная доступность:** пакет сразу появляется на витрине (`/`), по прямым ссылкам `/dl/<slug>/<format>` и во всех 4 подписанных репозиториях (`/repo/arch/$arch`, `/repo/apt`, `/repo/rpm/$basearch`, `/repo/apk`).
 
 ---
 

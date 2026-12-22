@@ -22,6 +22,7 @@ interface WebhookArtifactInput {
   packager: string;
   depends: string[];
   files: string[];
+  repo_meta: Record<string, unknown>;
   sha256: string;
   pgp_sig_b64: string | null;
   vk_doc: string | null;
@@ -71,6 +72,17 @@ function sanitizeStringArray(raw: unknown, maxItems: number, maxLen: number): st
     if (out.length >= maxItems) break;
   }
   return out;
+}
+
+function sanitizeRepoMeta(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  try {
+    const serialized = JSON.stringify(raw);
+    if (!serialized || serialized.length > 16_384) return {};
+    return JSON.parse(serialized) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 }
 
 function validateArtifacts(
@@ -148,6 +160,7 @@ function validateArtifacts(
       packager,
       depends: sanitizeStringArray(rec.depends, 128, 96),
       files: sanitizeStringArray(rec.files, 500, 240),
+      repo_meta: sanitizeRepoMeta(rec.repo_meta),
       sha256: rec.sha256.toLowerCase(),
       pgp_sig_b64: pgpSigB64,
       vk_doc: vkDoc,
@@ -376,8 +389,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           `INSERT INTO artifacts (
             package_slug, format, arch, filename, pkgrel, size_bytes,
             installed_size, build_date, packager, depends_json, files_json,
-            sha256, pgp_sig_b64, vk_doc, mirror_url
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            repo_meta_json, sha256, pgp_sig_b64, vk_doc, mirror_url
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(package_slug, format, arch) DO UPDATE SET
             filename = excluded.filename,
             pkgrel = excluded.pkgrel,
@@ -387,6 +400,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             packager = excluded.packager,
             depends_json = excluded.depends_json,
             files_json = excluded.files_json,
+            repo_meta_json = excluded.repo_meta_json,
             sha256 = excluded.sha256,
             pgp_sig_b64 = excluded.pgp_sig_b64,
             vk_doc = excluded.vk_doc,
@@ -404,6 +418,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           art.packager,
           JSON.stringify(art.depends),
           JSON.stringify(art.files),
+          JSON.stringify(art.repo_meta),
           art.sha256,
           art.pgp_sig_b64,
           art.vk_doc,

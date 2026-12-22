@@ -1,4 +1,4 @@
-export const ARTIFACT_FORMATS = ['tarball', 'arch', 'deb', 'rpm'] as const;
+export const ARTIFACT_FORMATS = ['tarball', 'arch', 'deb', 'rpm', 'apk'] as const;
 
 export type ArtifactFormat = (typeof ARTIFACT_FORMATS)[number];
 
@@ -17,6 +17,9 @@ export interface Env {
   GOOGLE_STAGING_FOLDER_ID?: string;
   GH_PAT?: string;
   GH_BUILDER_REPO?: string;
+  REPO_GPG_SEED_B64?: string;
+  REPO_GPG_FPR?: string;
+  APK_RSA_PKCS8_B64?: string;
 }
 
 export function isArtifactFormat(value: string): value is ArtifactFormat {

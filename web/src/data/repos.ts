@@ -15,9 +15,9 @@ export const REPO_SETUP_CARDS: readonly RepoSetupCard[] = [
     id: 'apt',
     title: 'Debian и Ubuntu',
     manager: 'apt',
-    note: 'Репозиторий в подготовке · в карточках уже доступны .deb и .tar.zst',
+    note: 'Подписанный GPG-репозиторий · amd64 и arm64',
     snippet:
-      'curl -fsSL https://repo.binaries.cc/gpg.asc | sudo tee /etc/apt/keyrings/binariescc.asc >/dev/null && echo "deb [signed-by=/etc/apt/keyrings/binariescc.asc] https://repo.binaries.cc/apt stable main" | sudo tee /etc/apt/sources.list.d/binariescc.list',
+      'sudo install -d -m 755 /etc/apt/keyrings && curl -fsSL https://binaries.cc/repo/gpg.asc | sudo tee /etc/apt/keyrings/binariescc.asc >/dev/null && echo "deb [signed-by=/etc/apt/keyrings/binariescc.asc] https://binaries.cc/repo/apt stable main" | sudo tee /etc/apt/sources.list.d/binariescc.list >/dev/null && sudo apt update',
   },
   {
     id: 'pacman',
@@ -25,22 +25,22 @@ export const REPO_SETUP_CARDS: readonly RepoSetupCard[] = [
     manager: 'pacman',
     note: 'Подписанный GPG-репозиторий · x86_64 и aarch64',
     snippet:
-      "curl -fsSL https://binaries.cc/repo/arch/gpg.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 136B0843878398253D26B1426B90AF238501BB2E && printf '\\n[binariescc]\\nSigLevel = Required DatabaseOptional\\nServer = https://binaries.cc/repo/arch/$arch\\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Sy",
+      "curl -fsSL https://binaries.cc/repo/arch/gpg.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key CC1A93A0F02512D65952E7F825BF97EF7CAEC6D6 && printf '\\n[binariescc]\\nSigLevel = Required DatabaseOptional\\nServer = https://binaries.cc/repo/arch/$arch\\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Sy",
   },
   {
     id: 'dnf',
     title: 'Fedora и RHEL',
     manager: 'dnf',
-    note: 'Репозиторий в подготовке · в карточках уже доступны .rpm и .tar.zst',
+    note: 'Подписанный GPG-репозиторий · x86_64 и aarch64',
     snippet:
-      'sudo dnf config-manager addrepo --from-repofile=https://repo.binaries.cc/rpm/binariescc.repo && sudo dnf makecache',
+      'sudo curl -fsSL https://binaries.cc/repo/rpm/binariescc.repo -o /etc/yum.repos.d/binariescc.repo && sudo dnf makecache',
   },
   {
     id: 'apk',
     title: 'Alpine Linux',
     manager: 'apk',
-    note: 'Репозиторий в подготовке · сейчас доступны .tar.zst в карточках',
+    note: 'Подписанный RSA-репозиторий · x86_64 и aarch64',
     snippet:
-      'sudo wget -qO /etc/apk/keys/binariescc.rsa.pub https://repo.binaries.cc/apk/binariescc.rsa.pub && echo "https://repo.binaries.cc/apk/edge/main" | sudo tee -a /etc/apk/repositories',
+      'sudo wget -qO /etc/apk/keys/binariescc.rsa.pub https://binaries.cc/repo/apk/binariescc.rsa.pub && echo "https://binaries.cc/repo/apk" | sudo tee -a /etc/apk/repositories >/dev/null && sudo apk update',
   },
 ];

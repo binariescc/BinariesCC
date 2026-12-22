@@ -1,11 +1,15 @@
-import { sha256Hex } from '../../../_lib/auth';
-import { errorResponse, type Env } from '../../../_lib/env';
+import { sha256Hex } from '../../../_lib/auth.ts';
+import { errorResponse, type Env } from '../../../_lib/env.ts';
 import {
   buildPacmanRepoArchive,
   decodeBase64Bytes,
   type PacmanPackageEntry,
-} from '../../../_lib/pacman-db';
-import { resolveVkDocUrl } from '../../../_lib/vk';
+} from '../../../_lib/pacman-db.ts';
+import {
+  redirectArtifactDownload,
+  safeParseStringList,
+  type DownloadableArtifactRow,
+} from '../../../_lib/repo-download.ts';
 
 type SupportedArch = 'x86_64' | 'aarch64';
 
@@ -28,13 +32,6 @@ interface RepoArtifactRow {
   created_at: string;
 }
 
-interface PackageLookupRow {
-  package_slug: string;
-  vk_doc: string | null;
-  mirror_url: string | null;
-  pgp_sig_b64: string | null;
-}
-
 const VALID_ARCH = new Set<string>(['x86_64', 'aarch64']);
 const DB_FILES = new Set(['binariescc.db', 'binariescc.db.tar.gz']);
 const FILES_DB_FILES = new Set(['binariescc.files', 'binariescc.files.tar.gz']);
@@ -44,18 +41,6 @@ const UNSIGNED_DB_SIGS = new Set([
   'binariescc.files.sig',
   'binariescc.files.tar.gz.sig',
 ]);
-
-function safeParseStringList(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
-    }
-  } catch {
-    // ignore malformed json
-  }
-  return [];
-}
 
 async function handleRepoDatabase(
   context: EventContext<Env, 'arch' | 'file', Record<string, unknown>>,
@@ -186,48 +171,15 @@ async function handlePackageDownload(
   }
 
   const row = await context.env.DB.prepare(
-    `SELECT package_slug, vk_doc, mirror_url, pgp_sig_b64
+    `SELECT package_slug, vk_doc, mirror_url
      FROM artifacts
      WHERE format = 'arch' AND arch = ? AND filename = ?
      LIMIT 1`
   )
     .bind(arch, filename)
-    .first<PackageLookupRow>();
+    .first<DownloadableArtifactRow>();
 
-  if (!row) {
-    return new Response('Package not found', { status: 404 });
-  }
-
-  let targetUrl: string | null = null;
-  if (row.mirror_url && row.mirror_url.startsWith('https://')) {
-    targetUrl = row.mirror_url;
-  }
-  if (!targetUrl && row.vk_doc) {
-    targetUrl = await resolveVkDocUrl(row.vk_doc, context.env, (p) => context.waitUntil(p));
-  }
-
-  if (!targetUrl) {
-    return errorResponse(502, 'Unable to resolve package download URL');
-  }
-
-  if (!isHead) {
-    context.waitUntil(
-      context.env.DB.prepare(
-        `UPDATE packages SET downloads_count = downloads_count + 1 WHERE slug = ?`
-      )
-        .bind(row.package_slug)
-        .run()
-        .catch(() => {})
-    );
-  }
-
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: targetUrl,
-      'Cache-Control': 'no-store',
-    },
-  });
+  return redirectArtifactDownload(context, row, isHead);
 }
 
 async function handleRequest(
