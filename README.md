@@ -26,4 +26,6 @@ pnpm build    # Static production build to web/dist/
 
 ## License
 
-[MIT](./LICENSE)
+The `binaries.cc` website, Cloudflare Pages Functions API, and package repository generators are licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**.
+
+Distributed third-party packages retain their own respective original licenses. The `binaries.cc` name and brand marks remain the property of their respective owners.
