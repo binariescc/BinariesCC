@@ -33,7 +33,11 @@ export function normalizeArchPkgver(rawVersion: string): string {
 
 export function formatPacmanDesc(pkg: PacmanPackageEntry): string {
   const fullVer = `${normalizeArchPkgver(pkg.version)}-${pkg.pkgrel}`;
-  const cleanDesc = pkg.description.replace(/[\r\n]+/g, ' ').trim() || `${pkg.slug} for Linux`;
+  const cleanDesc =
+    (pkg.description.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || `${pkg.slug} for Linux`).slice(
+      0,
+      200
+    );
   const cleanPackager =
     pkg.packager.replace(/[\r\n]+/g, ' ').trim() || 'binaries.cc <maintainers@binaries.cc>';
   const cleanLicense = pkg.license.replace(/[\r\n]+/g, ' ').trim() || 'MIT';
