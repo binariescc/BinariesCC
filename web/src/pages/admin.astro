@@ -539,7 +539,10 @@ const localIcons = Object.values(APP_ICON_META).map((meta) => meta.src);
           </label>
 
           <!-- Collapsible Advanced Overrides -->
-          <details class="group rounded-[16px] bg-[var(--code-bg)] px-4 py-3 shadow-[inset_0_0_0_1px_var(--hairline)]">
+          <details
+            id="advanced-repack-details"
+            class="group rounded-[16px] bg-[var(--code-bg)] px-4 py-3 shadow-[inset_0_0_0_1px_var(--hairline)]"
+          >
             <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-medium text-[var(--muted-foreground)] select-none">
               <span>Дополнительные параметры перепаковки</span>
               <ChevronDown

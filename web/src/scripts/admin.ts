@@ -353,6 +353,7 @@ export function initAdmin(): void {
     onCountChange: snapCurrentAdminPill,
     onUnauthorized: handleUnauthorized,
     onLoadIntoPublish: (pkg: AdminPackageItem) => {
+      const opts = pkg.build_options ?? {};
       if (fieldSlug) fieldSlug.value = pkg.slug;
       if (fieldName) fieldName.value = pkg.name;
       if (fieldVersion) fieldVersion.value = pkg.version;
@@ -361,15 +362,25 @@ export function initAdmin(): void {
       if (fieldTagline) fieldTagline.value = pkg.tagline;
       if (fieldDescription) fieldDescription.value = pkg.description;
       if (fieldIconUrl) fieldIconUrl.value = pkg.icon_url;
-      if (fieldBinPath) fieldBinPath.value = '';
-      if (fieldDepsJson) fieldDepsJson.value = '';
-      if (fieldInstallDir) fieldInstallDir.value = '';
-      if (fieldArchDeps) fieldArchDeps.value = '';
-      if (fieldSourceUrl) fieldSourceUrl.value = '';
+      if (fieldBinPath) fieldBinPath.value = opts.bin_path ?? '';
+      if (fieldDepsJson) fieldDepsJson.value = opts.deps_json ?? '';
+      if (fieldInstallDir) fieldInstallDir.value = opts.install_dir ?? '';
+      if (fieldArchDeps) fieldArchDeps.value = opts.arch_deps ?? '';
+      if (fieldSourceUrl) fieldSourceUrl.value = opts.source_url ?? '';
+      const advancedDetails = document.getElementById(
+        'advanced-repack-details'
+      ) as HTMLDetailsElement | null;
+      if (advancedDetails) {
+        advancedDetails.open = Boolean(
+          opts.bin_path || opts.deps_json || opts.install_dir || opts.arch_deps
+        );
+      }
       setRadioValue('category', pkg.category);
       setRadioValue('arch', pkg.arch[0] || 'x86_64');
       setRadioValue('libc', pkg.libc);
+      setSourceMode(opts.source_url ? 'url' : 'gdrive', true);
       previewCtrl.update();
+      updateSubmitState();
       setAdminView('publish', false);
       feedback.showToast(`Метаданные ${pkg.slug} загружены в форму`);
       window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });

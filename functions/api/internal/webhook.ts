@@ -234,11 +234,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return errorResponse(400, 'Invalid package metadata or artifacts for success payload');
     }
 
-    const existingPkg = await env.DB.prepare(
-      `SELECT arch_json, version FROM packages WHERE slug = ? LIMIT 1`
-    )
-      .bind(pkg.slug)
-      .first<{ arch_json: string; version: string }>();
+    const [existingPkg, existingJob] = await Promise.all([
+      env.DB.prepare(
+        `SELECT arch_json, version, build_options_json FROM packages WHERE slug = ? LIMIT 1`
+      )
+        .bind(pkg.slug)
+        .first<{ arch_json: string; version: string; build_options_json: string }>(),
+      env.DB.prepare(`SELECT build_options_json FROM build_jobs WHERE job_id = ? LIMIT 1`)
+        .bind(jobId)
+        .first<{ build_options_json: string }>(),
+    ]);
+
+    const nextBuildOptionsJson = existingJob?.build_options_json
+      ? existingJob.build_options_json
+      : existingPkg?.build_options_json || '{}';
 
     const mergedArchSet = new Set<'x86_64' | 'aarch64'>(
       incomingArches.length > 0 ? incomingArches : ['x86_64']
@@ -333,8 +342,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         `INSERT INTO packages (
           slug, name, version, category, short_label, tagline, description, license,
           arch_json, libc, size, sha256, icon_url, clip_square, binary_url,
-          mirrors_json, repos_json, verified, featured, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)
+          mirrors_json, repos_json, build_options_json, verified, featured, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)
         ON CONFLICT(slug) DO UPDATE SET
           name = excluded.name,
           version = excluded.version,
@@ -352,6 +361,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           binary_url = excluded.binary_url,
           mirrors_json = excluded.mirrors_json,
           repos_json = excluded.repos_json,
+          build_options_json = excluded.build_options_json,
           updated_at = excluded.updated_at`
       ).bind(
         pkg.slug,
@@ -371,6 +381,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         binaryUrl,
         JSON.stringify(mirrors),
         JSON.stringify(repos),
+        nextBuildOptionsJson,
         nowIso.slice(0, 10)
       )
     );

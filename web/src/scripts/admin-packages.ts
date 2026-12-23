@@ -11,6 +11,14 @@ export interface AdminPackageArtifact {
   mirror_url: string | null;
 }
 
+export interface AdminBuildOptions {
+  bin_path?: string;
+  deps_json?: string;
+  install_dir?: string;
+  arch_deps?: string;
+  source_url?: string;
+}
+
 export interface AdminPackageItem {
   slug: string;
   name: string;
@@ -26,6 +34,7 @@ export interface AdminPackageItem {
   sha256: string;
   icon_url: string;
   clip_square: boolean;
+  build_options?: AdminBuildOptions;
   updated_at: string;
   downloads_count: number;
   artifacts: AdminPackageArtifact[];

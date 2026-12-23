@@ -29,6 +29,7 @@ interface PackageRow {
   sha256: string;
   icon_url: string;
   clip_square: number;
+  build_options_json: string;
   updated_at: string;
   downloads_count: number;
 }
@@ -72,6 +73,32 @@ function parseArchJson(raw: string): string[] {
   return ['x86_64'];
 }
 
+interface BuildOptionsPayload {
+  bin_path?: string;
+  deps_json?: string;
+  install_dir?: string;
+  arch_deps?: string;
+  source_url?: string;
+}
+
+function parseBuildOptions(raw: string | null | undefined): BuildOptionsPayload {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const rec = parsed as Record<string, unknown>;
+    const out: BuildOptionsPayload = {};
+    if (typeof rec.bin_path === 'string' && rec.bin_path.trim()) out.bin_path = rec.bin_path.trim();
+    if (typeof rec.deps_json === 'string' && rec.deps_json.trim()) out.deps_json = rec.deps_json.trim();
+    if (typeof rec.install_dir === 'string' && rec.install_dir.trim()) out.install_dir = rec.install_dir.trim();
+    if (typeof rec.arch_deps === 'string' && rec.arch_deps.trim()) out.arch_deps = rec.arch_deps.trim();
+    if (typeof rec.source_url === 'string' && rec.source_url.trim()) out.source_url = rec.source_url.trim();
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   if (!env.DB) {
     return errorResponse(503, 'Database binding unavailable');
@@ -80,7 +107,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const [pkgRes, artRes] = await Promise.all([
     env.DB.prepare(
       `SELECT slug, name, version, category, short_label, tagline, description, license,
-              arch_json, libc, size, sha256, icon_url, clip_square, updated_at, downloads_count
+              arch_json, libc, size, sha256, icon_url, clip_square, build_options_json,
+              updated_at, downloads_count
        FROM packages
        ORDER BY updated_at DESC, slug ASC`
     ).all<PackageRow>(),
@@ -125,6 +153,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       sha256: row.sha256,
       icon_url: row.icon_url,
       clip_square: Boolean(row.clip_square),
+      build_options: parseBuildOptions(row.build_options_json),
       updated_at: row.updated_at,
       downloads_count: Number(row.downloads_count) || 0,
       artifacts: arts,

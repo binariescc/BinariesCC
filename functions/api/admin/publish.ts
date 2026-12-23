@@ -132,12 +132,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       : 1;
 
   const jobId = crypto.randomUUID();
+  const buildOptionsJson = JSON.stringify({
+    ...(binPath ? { bin_path: binPath } : {}),
+    ...(depsJson ? { deps_json: depsJson } : {}),
+    ...(installDir ? { install_dir: installDir } : {}),
+    ...(archDeps ? { arch_deps: archDeps } : {}),
+    ...(sourceType === 'url' && sourceRef ? { source_url: sourceRef } : {}),
+  });
 
   await env.DB.prepare(
-    `INSERT INTO build_jobs (job_id, slug, version, status)
-     VALUES (?, ?, ?, 'queued')`
+    `INSERT INTO build_jobs (job_id, slug, version, status, build_options_json)
+     VALUES (?, ?, ?, 'queued', ?)`
   )
-    .bind(jobId, slug, version)
+    .bind(jobId, slug, version, buildOptionsJson)
     .run();
 
   const repo = (env.GH_BUILDER_REPO || 'binariescc/binariescc-builder').trim();
